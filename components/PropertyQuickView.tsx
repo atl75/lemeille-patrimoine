@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { contactBien } from "@/lib/propertyContact";
 import { propertyTypology } from "@/lib/propertyLabel";
 import { X } from "lucide-react";
 import Img from "@/components/Img";
@@ -9,6 +10,8 @@ import { surfaceFr } from "@/lib/formatFr";
 type Property = {
   id: string;
   title: string;
+  status?: string;
+  sold?: boolean;
   city?: string;
   region?: string;
   type?: string;
@@ -32,6 +35,7 @@ export default function PropertyQuickView({
   cityLabel: string;
   onClose: () => void;
 }) {
+  const contact = contactBien(property);
   const cover = property.images?.[0] || "/logo.png";
   const dialogRef = useModalA11y<HTMLDivElement>(onClose, true);
 
@@ -96,11 +100,11 @@ export default function PropertyQuickView({
           )}
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href={`/immobilier/biens/${property.id}`} className="btn btn-gold">
-              Voir la fiche complète
+            <Link href={contact.href} className="btn btn-gold">
+              {contact.label}
             </Link>
-            <Link href={`/contact?ref=${encodeURIComponent(property.id)}`} className="btn">
-              Contacter Arthur Lemeille
+            <Link href={`/immobilier/biens/${property.id}`} className="btn">
+              Voir la fiche complète
             </Link>
           </div>
         </div>

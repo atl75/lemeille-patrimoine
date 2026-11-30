@@ -219,7 +219,7 @@ export default async function Page() {
           ou notre <Link href="/bareme-honoraires" className="underline hover:text-[#B89C6D]">barème d&apos;honoraires</Link>.
         </p>
         <div className="mt-6 text-center">
-          <Link href="/contact?topic=Vendre#form" className="btn btn-gold">Parlons de votre projet</Link>
+          <a href="#estimation" className="btn btn-gold">Demander une visite d’estimation</a>
         </div>
       </Section>
     </main>

@@ -37,7 +37,7 @@ export function Header(){
           <Link href="/vendre" data-testid="link-vendre">Vendre</Link>
           <Link href="/immobilier" data-testid="link-immobilier">Nos Biens</Link>
           <Link href="/financement" data-testid="link-financement">Financement</Link>
-          <Link href="/programmes" data-testid="link-programmes">Défiscalisation</Link>
+          <Link href="/programmes" data-testid="link-programmes">Investir</Link>
           <Link href="/actualites" data-testid="link-actualites">Actualités</Link>
           <Link href="/contact" data-testid="link-contact">Contact</Link>
         </nav>
@@ -99,7 +99,7 @@ export function Header(){
               onClick={() => setMobileMenuOpen(false)}
               data-testid="link-mobile-programmes"
             >
-              Défiscalisation
+              Investir
             </Link>
             <Link
               href="/actualites"

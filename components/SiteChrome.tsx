@@ -44,6 +44,8 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   // l'accueil (déjà des CTA), la page contact (redondant), ni l'admin.
   const noCta =
     pathname === "/" ||
+    pathname === "/vendre" ||
+    pathname.startsWith("/immobilier/biens/") ||
     pathname.startsWith("/contact") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/debug-immobilier");
@@ -53,7 +55,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       <a href="#contenu-principal" className="skip-link">Aller au contenu</a>
       <Header />
       <div id="contenu-principal" tabIndex={-1}>{children}</div>
-      {!noCta && <CtaBand />}
+      {!noCta && <CtaBand investissement={pathname === "/programmes" || pathname.startsWith("/programmes/")} />}
       <Footer />
       {/* Sur mobile, laisser toute la largeur aux champs et aux boutons du formulaire. */}
       <div role="region" aria-label="Contact rapide" className={noticeVisible ? "hidden" : formulaireVisible ? "hidden md:block" : undefined}>

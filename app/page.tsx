@@ -270,31 +270,11 @@ export default async function Home() {
         </Section>
       </div>
 
-      {/* Défiscalisation */}
-      <Section title="Défiscalisation immobilière" subtitle="Réduisez votre imposition grâce à l'immobilier ancien de caractère.">
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            ["Loi Malraux","Réduction d'impôt jusqu'à 30% sur les travaux de restauration en secteur sauvegardé."],
-            ["Monument Historique","Déduction fiscale intégrale des travaux, sans plafonnement de ressources."],
-            ["Déficit Foncier","Imputation sur le revenu global jusqu'à 10 700€/an, report possible."]
-          ].map(([t, s], i)=>(
-            <div key={i} className="card p-6">
-              <div className="luxe text-xl mb-2">{t}</div>
-              <p className="opacity-80 text-sm">{s}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-8 text-center">
-          <Link href="/programmes" className="btn btn-gold inline-flex items-center gap-2" data-testid="button-defiscalisation-plus">
-            En savoir plus sur la défiscalisation
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12h14"/>
-              <path d="m12 5 7 7-7 7"/>
-            </svg>
-          </Link>
-        </div>
-      </Section>
-
+      <p className="container pb-12 text-center text-sm">
+        <Link href="/programmes" className="inline-flex min-h-11 items-center text-luxe underline underline-offset-4">
+          Découvrir les programmes d’investissement à Rouen
+        </Link>
+      </p>
     </main>
   );
 }

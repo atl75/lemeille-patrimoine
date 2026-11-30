@@ -4,7 +4,7 @@ import Link from "next/link";
 // Bloc d'appel à l'action récurrent, posé en bas des pages internes (via
 // SiteChrome). Reprend l'esprit du hero (photo + voile vert) pour clore chaque
 // page sur une invitation à prendre contact — comble le vide et convertit.
-export default function CtaBand() {
+export default function CtaBand({ investissement }: { investissement: boolean }) {
   // Lien de prise de RDV (Calendly…) configurable via env ; sinon page contact.
   const rdvUrl = process.env.NEXT_PUBLIC_RDV_URL || "";
   return (
@@ -24,7 +24,7 @@ export default function CtaBand() {
           Lemeille Patrimoine
         </span>
         <h2 className="text-3xl md:text-4xl luxe text-cream max-w-2xl mx-auto leading-tight">
-          Un projet immobilier ou de défiscalisation&nbsp;?
+          {investissement ? "Vous souhaitez investir dans l’immobilier ancien ?" : "Parlons de votre projet immobilier"}
         </h2>
         <p className="mt-4 text-cream/85 max-w-xl mx-auto leading-relaxed">
           Parlons-en. Premier échange confidentiel et sans engagement.
