@@ -14,7 +14,10 @@ test('matériel photo : disclosure natif fermé, contenu conservé dans le HTML'
 });
 
 test('la page vendeur garde les accès estimation et les délais distincts', () => {
-  assert.match(vendre, /href: "#estimation"/);
+  const accueilVendeur = readFileSync(new URL('../components/AccueilVendeur.tsx', import.meta.url), 'utf8');
+  assert.match(vendre, /<AccueilVendeur /);
+  assert.match(accueilVendeur, /href="#estimation"/);
+  assert.match(accueilVendeur, /href="tel:\+33687157259"/);
   assert.match(vendre, /id="estimation"/);
   assert.match(vendre, /24 heures maximum après la visite/);
   assert.match(vendre, /Réponse sous 48h/);

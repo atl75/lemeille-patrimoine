@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import Section from "@/components/Section";
-import HeroSlideshow from "@/components/HeroSlideshow";
+import AccueilVendeur from "@/components/AccueilVendeur";
 import PropertyCard from "@/components/PropertyCard";
 import EstimationForm from "@/components/EstimationFormLazy";
-import { getPropertyCards } from "@/lib/propertiesData";
+import { getPropertyCards, maisonVendueMontSaintAignan } from "@/lib/propertiesData";
 import type { Metadata } from "next";
 import BandeauReassurance from "@/components/BandeauReassurance";
 import PreuveVentes from "@/components/PreuveVentes";
@@ -30,125 +30,51 @@ export const metadata: Metadata = pageMetadata({
 // la page serait figée sans aucun bien pendant toute la fenêtre de revalidation.
 export const dynamic = 'force-dynamic';
 
-// Ventes réalisées annoncées sur l'accueil. Le site ne publie qu'une partie du
-// portefeuille vendu : ce chiffre reflète l'activité réelle du cabinet, pas le
-// contenu de la base. À mettre à jour ici.
-const VENTES_REALISEES = '50+';
-
-// Nombre de biens vendus / sous promesse effectivement publiés. Sert de garde-fou :
-// si un jour les ventes en ligne dépassent le chiffre annoncé, on affiche le réel
-// plutôt qu'un chiffre qui sous-estimerait.
-async function getSoldCount() {
-  try {
-    const all = await getPropertyCards();
-    return all.filter((p: any) => p && (p.sold || p.status === 'SOLD' || p.status === 'UNDER_OFFER')).length;
-  } catch {
-    return 0;
-  }
-}
-
 // Trois ventes réelles pour le bandeau de preuve, choisies pour couvrir
 // l'amplitude du portefeuille : la plus grande, la médiane, la plus petite.
 // Tant que les dates de vente ne sont pas fiables (quinze fiches portent encore
 // la date d'import), on ne peut pas prendre « les trois plus récentes » — la
 // surface est le seul critère qui distingue honnêtement les fiches entre elles.
-async function getPreuves() {
-  try {
-    const all = await getPropertyCards();
-    const vendus = all
-      .filter((p: any) => p && p.visible !== false && (p.sold || p.status === 'SOLD'))
-      .filter((p: any) => String(p.region || '').toUpperCase() === 'NORMANDIE')
-      .filter((p: any) => Number(p.surface) > 0)
-      .sort((a: any, b: any) => (b.surface || 0) - (a.surface || 0));
+function getPreuves(all: Awaited<ReturnType<typeof getPropertyCards>>) {
+  const vendus = all
+    .filter((p: any) => p && p.visible !== false && (p.sold || p.status === 'SOLD'))
+    .filter((p: any) => String(p.region || '').toUpperCase() === 'NORMANDIE')
+    .filter((p: any) => Number(p.surface) > 0)
+    .sort((a: any, b: any) => (b.surface || 0) - (a.surface || 0));
 
-    // Le lien renvoie vers /references, qui présente TOUT le portefeuille vendu
-    // et sous compromis, toutes régions. Compter seulement les normands ici
-    // annoncerait 13 alors que la page en affiche 19.
-    const total = all.filter(
-      (p: any) => p && p.visible !== false && (p.sold || p.status === 'SOLD' || p.status === 'UNDER_OFFER')
-    ).length;
+  // Le lien renvoie vers /references, qui présente TOUT le portefeuille vendu
+  // et sous compromis, toutes régions. Compter seulement les normands ici
+  // annoncerait 13 alors que la page en affiche 19.
+  const total = all.filter(
+    (p: any) => p && p.visible !== false && (p.sold || p.status === 'SOLD' || p.status === 'UNDER_OFFER')
+  ).length;
 
-    if (vendus.length < 3) return { ventes: [], total };
-    const choix = [vendus[0], vendus[Math.floor(vendus.length / 2)], vendus[vendus.length - 1]];
-    return { ventes: choix, total };
-  } catch {
-    return { ventes: [], total: 0 };
-  }
+  if (vendus.length < 3) return { ventes: [], total };
+  const choix = [vendus[0], vendus[Math.floor(vendus.length / 2)], vendus[vendus.length - 1]];
+  return { ventes: choix, total };
 }
 
-async function getFeatured() {
-  try {
-    const all = await getPropertyCards();
-    const available = all.filter(
-      (p: any) => p && p.visible !== false && !p.sold && p.status !== 'UNDER_OFFER' && p.status !== 'SOLD'
-    );
-    // Le site est positionné sur Rouen : les biens normands passent devant,
-    // quel que soit leur prix. Sans cela, le tri par prix faisait remonter
-    // Cannes et Paris sous un H1 « Agence immobilière à Rouen ».
-    const rang = (p: any) => (p.featured ? 0 : 1) + (String(p.region || '').toUpperCase() === 'NORMANDIE' ? 0 : 10);
-    const list = [...available].sort((a: any, b: any) => rang(a) - rang(b) || (b.price || 0) - (a.price || 0));
-    return list.slice(0, 3);
-  } catch {
-    return [];
-  }
+function getFeatured(all: Awaited<ReturnType<typeof getPropertyCards>>) {
+  const available = all.filter(
+    (p: any) => p && p.visible !== false && !p.sold && p.status !== 'UNDER_OFFER' && p.status !== 'SOLD'
+  );
+  // Le site est positionné sur Rouen : les biens normands passent devant,
+  // quel que soit leur prix. Sans cela, le tri par prix faisait remonter
+  // Cannes et Paris sous un H1 « Agence immobilière à Rouen ».
+  const rang = (p: any) => (p.featured ? 0 : 1) + (String(p.region || '').toUpperCase() === 'NORMANDIE' ? 0 : 10);
+  const list = [...available].sort((a: any, b: any) => rang(a) - rang(b) || (b.price || 0) - (a.price || 0));
+  return list.slice(0, 3);
 }
 
 export default async function Home() {
-  const [featured, soldCount, preuves] = await Promise.all([getFeatured(), getSoldCount(), getPreuves()]);
+  const cartes = await getPropertyCards().catch(() => []);
+  const featured = getFeatured(cartes);
+  const preuves = getPreuves(cartes);
+  const exemple = maisonVendueMontSaintAignan(cartes);
+  const soldCount = cartes.filter(p => p.status === "SOLD" || (p.sold && !p.status)).length;
   return (
     <main>
-      {/* HERO — diaporama plein cadre + CTA unique */}
-      <section className="relative isolate overflow-hidden">
-        {/* Le bandeau « Le terrain » a sa propre photo (Rouen vu du beffroi),
-            donc les trois vues peuvent rester ici sans faire doublon. Règle à
-            tenir : une même image ne doit jamais servir au diaporama ET au
-            bandeau, elle réapparaîtrait un écran plus bas. Toute nouvelle photo
-            doit d'abord être déclinée en 640/828/1200/1600/2400 dans public/hero,
-            sinon lib/cloudinaryLoader.js renvoie un 404 silencieux. */}
-        <HeroSlideshow
-          images={[
-            { src: "/hero-normandie.jpg", alt: "Maison de caractère en Normandie, région de Rouen" },
-            { src: "/hero-chaumiere.jpg", alt: "Chaumière normande traditionnelle à colombages, campagne rouennaise" },
-            { src: "/hero-accueil.jpg", alt: "Immeuble haussmannien de caractère à l'heure dorée" },
-          ]}
-        />
-        {/* Voile vert dégradé — lisibilité du texte, le vert devient un accent et non un mur */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#12241b]/90 via-[#1F3B2C]/60 to-[#1F3B2C]/15" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#12241b]/60 via-transparent to-transparent" />
-
-        <div className="container relative flex min-h-[70vh] md:min-h-[80vh] flex-col justify-center py-20 md:py-28">
-          <span className="text-xs md:text-sm font-medium uppercase tracking-[0.28em] text-gold">
-            Rouen &amp; Plateau Nord
-          </span>
-          <h1 className="mt-4 text-4xl md:text-6xl luxe text-cream leading-[1.05]">
-            Agence immobilière à Rouen
-          </h1>
-          <div className="mt-5 h-px w-16 bg-gold/70" />
-          <p className="mt-6 max-w-xl text-base md:text-lg text-cream/90 leading-relaxed">
-            Vous vendez une maison ou un appartement à Rouen, Mont-Saint-Aignan ou Bois-Guillaume ?
-            Je vous accompagne du premier avis de valeur jusqu&apos;à la signature, avec une estimation
-            gratuite et une connaissance concrète de votre quartier.
-          </p>
-          <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
-            <Link href="/immobilier/estimation#estimation" className="btn btn-gold" data-testid="button-estimation">
-              Estimer mon bien
-            </Link>
-            <Link
-              href="/immobilier"
-              className="group inline-flex items-center gap-1.5 font-medium text-cream/90 hover:text-cream transition-colors"
-              data-testid="button-immobilier"
-            >
-              Découvrir nos biens
-              <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
-            </Link>
-          </div>
-          <p className="mt-4 max-w-xl text-sm text-cream/85">
-            Gratuit et sans engagement. Votre avis de valeur argumenté sous 24 heures maximum après la visite.
-          </p>
-        </div>
-      </section>
-
-
+      <AccueilVendeur title="Agence immobilière à Rouen" surfaceVendue={exemple?.surface} />
       <BandeauReassurance soldCount={soldCount} />
 
       {/* Biens à la une */}
@@ -369,48 +295,6 @@ export default async function Home() {
         </div>
       </Section>
 
-      {/* À propos - Arthur Lemeille */}
-      <Section title="Qui suis-je ?">
-        <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-center">
-          {/* Photo */}
-          <div className="order-2 md:order-1">
-            <Image
-              src="/images/arthur-lemeille.jpg"
-              alt="Arthur Lemeille - Fondateur de Lemeille Patrimoine"
-              width={665}
-              height={998}
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="w-full h-auto rounded-lg shadow-lg"
-              priority
-              quality={85}
-              data-testid="img-arthur-lemeille"
-            />
-          </div>
-
-          {/* Texte — version courte : le récit complet vit sur /qui-suis-je,
-              pour éviter de dupliquer le même paragraphe sur deux pages. */}
-          <div className="order-1 md:order-2">
-            <h3 className="luxe text-2xl md:text-3xl mb-4 text-luxe">Arthur Lemeille</h3>
-            <p className="text-gray-700 leading-relaxed mb-4">
-              Fondateur de Lemeille Patrimoine. Formé en école de commerce — <strong>Bachelor à NEOMA
-              Business School (Rouen)</strong> puis <strong>Master à KEDGE Business School
-              (Bordeaux)</strong> — et fort de <strong>huit années d&apos;expérience commerciale</strong>,
-              d&apos;abord dans le conseil en supply chain, puis dans le développement commercial.
-            </p>
-            <p className="text-gray-700 leading-relaxed mb-6">
-              De retour sur ses terres rouennaises, il se consacre à l&apos;immobilier de caractère et à
-              la défiscalisation, avec un principe simple : un seul interlocuteur, de la première
-              estimation à l&apos;acte authentique.
-            </p>
-            <Link href="/qui-suis-je" className="group inline-flex items-center gap-1.5 font-medium text-[#B89C6D] hover:gap-2.5 transition-all" data-testid="link-qui-suis-je">
-              Mon parcours, ma méthode et mon cadre d&apos;exercice
-              <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
-            </Link>
-          </div>
-        </div>
-      </Section>
-
-      {/* SEO JSON-LD */}
     </main>
   );
 }

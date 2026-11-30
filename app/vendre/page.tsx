@@ -1,15 +1,12 @@
 import Link from "next/link";
 import JsonLd from '@/components/JsonLd';
-import Hero from "@/components/Hero";
+import AccueilVendeur from "@/components/AccueilVendeur";
 import Breadcrumb from "@/components/Breadcrumb";
 import Section from "@/components/Section";
 import EstimationForm from "@/components/EstimationFormLazy";
-import { getPropertyCards } from "@/lib/propertiesData";
+import { getPropertyCards, maisonVendueMontSaintAignan } from "@/lib/propertiesData";
 import type { Metadata } from "next";
 import { OG_IMAGE } from '@/lib/ogImage';
-
-// Chiffre annoncé, aligné sur l'accueil — voir app/page.tsx.
-const VENTES_REALISEES = '50+';
 
 import { pageMetadata } from '@/lib/pageMetadata';
 
@@ -29,15 +26,6 @@ export const metadata: Metadata = pageMetadata({
 // Rendu à la requête : lecture des biens depuis le volume monté au démarrage.
 export const dynamic = "force-dynamic";
 
-async function getSoldCount() {
-  try {
-    const all = await getPropertyCards();
-    return all.filter((p: any) => p && (p.sold || p.status === "SOLD" || p.status === "UNDER_OFFER")).length;
-  } catch {
-    return 0;
-  }
-}
-
 const ETAPES: [string, string][] = [
   ["1. Estimation", "Visite du bien, analyse des ventes réelles du quartier et remise d'un avis de valeur argumenté sous 24 heures maximum après la visite."],
   ["2. Mise en valeur", "Reportage photo soigné, description travaillée, plans et diagnostics réunis avant la mise en ligne."],
@@ -56,7 +44,9 @@ const FAQ: [string, string][] = [
 ];
 
 export default async function Page() {
-  const soldCount = await getSoldCount();
+  const cartes = await getPropertyCards().catch(() => []);
+  const exemple = maisonVendueMontSaintAignan(cartes);
+  const soldCount = cartes.filter(p => p.status === "SOLD" || (p.sold && !p.status)).length;
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -71,22 +61,12 @@ export default async function Page() {
     <main>
       <JsonLd data={faqJsonLd} />
 
-      <Hero
-        title="Vendre votre bien à Rouen"
-        subtitle={<span>Estimation gratuite, avis de valeur sous 24 heures maximum après la visite et accompagnement jusqu&apos;à la signature.</span>}
-        primary={{ label: "Estimer mon bien", href: "#estimation" }}
-        secondary={{ label: "Parler de mon projet", href: "/contact?topic=Vendre#form" }}
-        image="/hero-normandie.jpg"
-      />
+      <AccueilVendeur title="Vendre votre bien à Rouen" surfaceVendue={exemple?.surface} />
 
-      {/* Réassurance — juste sous le Hero, AVANT le fil d'Ariane. Les signaux
-          arrivent donc dans le premier écran, comme sur l'accueil. Contenu
-          propre à la page vente : ce n'est pas <BandeauReassurance>, qui ne
-          vit plus que sur l'accueil. */}
       <section className="border-y border-black/5 bg-white/70">
         <div className="container py-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
           {[
-            [`${soldCount > 50 ? soldCount : VENTES_REALISEES} ventes réalisées`, "Rouen & Plateau Nord"],
+            [`${soldCount > 50 ? soldCount : "50+"} ventes réalisées`, "Rouen & Plateau Nord"],
             ["Avis de valeur sous 24 heures maximum après la visite", "Gratuit et sans engagement"],
             ["Honoraires transparents", "Barème public, annoncés par écrit"],
             ["Interlocuteur unique", "Réponse sous 48h"],
@@ -104,7 +84,7 @@ export default async function Page() {
       </section>
 
       <Section
-        title="Pourquoi nous confier la vente de votre bien"
+        title="Pourquoi me confier la vente de votre bien"
         subtitle="Une agence rouennaise, un seul interlocuteur, une méthode claire du premier rendez-vous à l'acte authentique."
       >
         <div className="grid md:grid-cols-3 gap-6">

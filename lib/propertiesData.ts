@@ -12,3 +12,11 @@ export async function getPropertyCards() {
     .filter(propertyInCatalog)
     .map(toPublicPropertyCard);
 }
+
+// Les trois pages vendeurs présentent la même référence issue du catalogue public.
+export function maisonVendueMontSaintAignan(cartes: Awaited<ReturnType<typeof getPropertyCards>>) {
+  return cartes.find(p =>
+    p.type === "MAISON" && p.city === "Mont-Saint-Aignan" && p.region === "NORMANDIE" &&
+    (p.status === "SOLD" || (p.sold === true && !p.status)) && Number(p.surface) > 0
+  );
+}

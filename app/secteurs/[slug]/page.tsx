@@ -2,7 +2,7 @@ import Link from "next/link";
 import Hero from "@/components/Hero";
 import Breadcrumb from "@/components/Breadcrumb";
 import PropertyCard from "@/components/PropertyCard";
-import { getPropertyCards } from "@/lib/propertiesData";
+import { getPropertyCards, maisonVendueMontSaintAignan } from "@/lib/propertiesData";
 import { notFound } from "next/navigation";
 import { seoTitle } from '@/lib/seoTitle';
 import { pageMetadata, seoText } from '@/lib/pageMetadata';
@@ -33,10 +33,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const all = await getPropertyCards();
   const items = all.filter((p:any)=>matchesSector(p, sector));
   const estimationLocale = slug === plateauNord;
-  const exemple = estimationLocale && items.find(p =>
-    p.type === "MAISON" && p.city === "Mont-Saint-Aignan" &&
-    (p.status === "SOLD" || p.sold === true) && p.surface > 0
-  );
+  const exemple = estimationLocale && maisonVendueMontSaintAignan(items);
   // Secteur sans bien disponible : on propose les biens de la même région plutôt
   // qu'une page vide (mauvaise expérience et « contenu creux » pour le référencement).
   const enVente = (p:any) => p.visible !== false && !p.sold && p.status !== 'SOLD' && p.status !== 'UNDER_OFFER';
