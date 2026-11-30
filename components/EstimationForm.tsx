@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { creerEnvoiDemandePublique } from "@/lib/publicLeadRequest";
 import { erreursBien, erreursContact } from "@/lib/estimationValidation";
 import AddressAutocomplete from "./AddressAutocomplete";
+import { origineEstimation } from "@/lib/origineEstimation";
 import { trackEvent } from "@/lib/analytics";
 
 
@@ -81,7 +82,7 @@ function Case({ coche, onChange, children }: {
 
 /* ── Formulaire ─────────────────────────────────────────────────────────── */
 
-export default function EstimationForm(){
+export default function EstimationForm({ maison = false }: { maison?: boolean }){
   // Deux étapes : le bien, puis le contact. Vingt champs affichés d'un coup
   // faisaient renoncer — et l'on ne demande les coordonnées qu'après que le
   // visiteur a investi un peu de temps.
@@ -89,7 +90,7 @@ export default function EstimationForm(){
 
   const [inp, setInp] = useState<TInput>({
     sector: "normandie",
-    type: "Appartement",
+    type: maison ? "Maison" : "Appartement",
     city: "",
     surface: "",
     rooms: "",
@@ -118,6 +119,9 @@ export default function EstimationForm(){
   const [lastName,setLastName]   = useState("");
   const [email,setEmail]         = useState("");
   const [phone,setPhone]         = useState("");
+  const [origine, setOrigine] = useState<ReturnType<typeof origineEstimation>>();
+  const [partagerOrigine, setPartagerOrigine] = useState(false);
+  useEffect(() => { setOrigine(origineEstimation(window.location.search)); }, []);
   const [consent,setConsent]     = useState(false);
   const envoiEnCours = useRef(false);
   const [envoyerDemande] = useState(() => creerEnvoiDemandePublique());
@@ -184,7 +188,7 @@ export default function EstimationForm(){
         topic: "Estimation gratuite",
         firstName, lastName, email, phone, consent,
         message: "Demande d'estimation gratuite envoyée depuis le site.",
-        meta: { property: inp }
+        meta: { property: inp, origine: partagerOrigine ? origine : undefined }
       };
       await envoyerDemande(payload);
       setSent(true);
@@ -460,6 +464,14 @@ export default function EstimationForm(){
                 {champErreur("email")}
               </Champ>
             </div>
+
+            {origine && (
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="checkbox" className="h-4 w-4 accent-luxe" checked={partagerOrigine}
+                  onChange={e => setPartagerOrigine(e.target.checked)} />
+                <span>Indiquer à Arthur comment je l’ai trouvé ({origine}). Facultatif.</span>
+              </label>
+            )}
 
             <div className="grid gap-1.5">
               <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-luxe/85">

@@ -1107,7 +1107,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                       {({ new: 'Nouveau', contacted: 'Contacté', qualified: 'Qualifié', closed: 'Fermé', estimation: 'Estimation', mandate: 'Mandat pris' } as Record<string, string>)[lead.status || 'new'] || lead.status || 'new'}
                     </span>
                     <span className="pill text-xs opacity-75">
-                      {lead.source || 'contact-form'}
+                      {lead.meta?.origine || lead.source || 'contact-form'}
                     </span>
                     <button
                       type="button"

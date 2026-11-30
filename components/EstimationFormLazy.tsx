@@ -9,7 +9,7 @@ const EstimationForm = dynamic(() => import("@/components/EstimationForm"), {
   loading: () => <div className="card p-6 text-center opacity-75">Chargement du formulaire d’estimation…</div>,
 });
 
-export default function EstimationFormLazy() {
+export default function EstimationFormLazy({ maison = false }: { maison?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);
 
@@ -31,7 +31,7 @@ export default function EstimationFormLazy() {
   return (
     <div ref={ref}>
       {show ? (
-        <EstimationForm />
+        <EstimationForm maison={maison} />
       ) : (
         <div className="card p-6 text-center opacity-75">Estimation gratuite — le formulaire se charge en approchant…</div>
       )}

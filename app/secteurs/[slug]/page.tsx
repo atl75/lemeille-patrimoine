@@ -1,4 +1,5 @@
 import Link from "next/link";
+import EstimationForm from "@/components/EstimationFormLazy";
 import Hero from "@/components/Hero";
 import Breadcrumb from "@/components/Breadcrumb";
 import PropertyCard from "@/components/PropertyCard";
@@ -51,7 +52,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       <Hero
         title={estimationLocale ? "Combien vaut ma maison à Mont-Saint-Aignan ?" : sector.title}
         subtitle={sector.subtitle}
-        primary={estimationLocale ? { label: boutonMaison, href: demandeVisite } : { label: "Tous nos biens", href: "/immobilier" }}
+        primary={estimationLocale ? { label: boutonMaison, href: "#estimation" } : { label: "Tous nos biens", href: "/immobilier" }}
         secondary={estimationLocale ? { label: "Voir les biens du secteur", href: "#biens-du-secteur" } : undefined}
         image={heroImage}
       />
@@ -174,10 +175,16 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             personnalisé sous 24 heures maximum après la visite, gratuitement et sans engagement.</>}
           </p>
           <div className="mt-5">
-            <Link href={demandeVisite} className="btn btn-gold">{estimationLocale ? boutonMaison : "Estimer mon bien"}</Link>
+            <Link href={estimationLocale ? "#estimation" : demandeVisite} className="btn btn-gold">{estimationLocale ? boutonMaison : "Estimer mon bien"}</Link>
           </div>
         </div>
       </section>
+      {estimationLocale && (
+        <section id="estimation" className="container max-w-3xl scroll-mt-24 pb-14">
+          <h2 className="luxe mb-5 text-3xl">Demander une visite d’estimation</h2>
+          <EstimationForm maison />
+        </section>
+      )}
     </main>
   );
 }

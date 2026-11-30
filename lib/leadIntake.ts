@@ -1,3 +1,4 @@
+import { originesEstimation } from './origineEstimation.ts';
 import { z } from 'zod';
 import { leadJoignable, tronqueLead } from './validationLead.ts';
 
@@ -24,7 +25,7 @@ const schemaPublic = z.object({
     .optional().default('contact-form'),
   consent: z.union([z.literal(true), z.literal('on')]).transform(() => true),
   meta: z.object({
-    property: propriete.optional(),
+    property: propriete.optional(), origine: z.enum(originesEstimation).optional(),
     // Compatibilité avec un ancien formulaire encore ouvert lors du déploiement.
     estimation: z.union([nombre, z.object({ baseM2: nombre, low: nombre, high: nombre, reco: nombre })]).optional(),
     dispositif: texte(120), travaux: nombre.optional(), tmi: nombre.optional(), tauxMalraux: nombre.optional(),
