@@ -5,6 +5,7 @@ import DPECard from "@/components/DPECard";
 import MapEmbed from "@/components/MapEmbed";
 import PropertyGallery from "@/components/PropertyGallery";
 import PropertySeoJsonLd from "@/components/PropertySeoJsonLd";
+import { uploadedVideoSrc } from '@/lib/propertyMedia';
 import { getVideoInfo, isImageDocument } from "@/lib/utils";
 import VideoEmbed from "@/components/VideoEmbed";
 import { cldImg } from "@/lib/cldImg";
@@ -80,6 +81,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }){
   // comme une page valide — un « soft 404 » pénalisé au référencement.
   if (!p) notFound();
   const imgs: string[] = Array.isArray(p.images) && p.images.length ? p.images : ['/logo.svg'];
+  const fileVideo = uploadedVideoSrc(p.videoUrl);
   const video = getVideoInfo(p.videoUrl);
   const contact = contactBien(p);
   // Plans : plusieurs documents possibles (repli sur le plan unique hérité)
@@ -150,10 +152,11 @@ export default async function Page(props: { params: Promise<{ id: string }> }){
           <PropertyGallery images={imgs} title={p.title} />
           {p.type==='IMMEUBLE' && <CompositionImmeuble lots={p.buildingLots || []} />}
 
-          {video && (
+          {(fileVideo || video) && (
             <div className="card p-6 mt-6">
               <h2 className="luxe text-2xl mb-3">Visite en vidéo</h2>
-              <VideoEmbed provider={video.provider} id={video.id} title={`Vidéo — ${p.title}`} />
+              {fileVideo ? <video controls playsInline preload="none" src={fileVideo} poster={p.images?.[0]} aria-label={`Visite en vidéo — ${p.title}`} className="w-full max-h-[75vh] rounded-xl bg-black" />
+                : video && <VideoEmbed provider={video.provider} id={video.id} title={`Vidéo — ${p.title}`} />}
             </div>
           )}
 

@@ -123,6 +123,7 @@ export type Bien = {
   floorPlan?: string;
   floorPlans?: string[];
   videoUrl?: string;
+  photoWatermark?: boolean;
 };
 
 /**

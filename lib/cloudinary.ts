@@ -1,3 +1,5 @@
+import { VIDEO_FORMATS } from "./propertyMedia";
+
 import { v2 as cloudinary } from "cloudinary";
 import crypto from "crypto";
 
@@ -45,4 +47,19 @@ export async function uploadDocument(dataUri: string): Promise<string> {
     public_id: `${id}.${ext}`,
   });
   return result.secure_url;
+}
+
+export function signPropertyVideo() {
+  ensureConfigured();
+  const { cloud_name, api_key, api_secret } = cloudinary.config();
+  const params = {
+    timestamp: String(Math.floor(Date.now() / 1000)),
+    public_id: 'lemeille-patrimoine/visites/' + crypto.randomBytes(16).toString('hex'),
+    allowed_formats: VIDEO_FORMATS.join(','),
+    overwrite: 'false',
+  };
+  return {
+    endpoint: `https://api.cloudinary.com/v1_1/${cloud_name}/video/upload`,
+    fields: { ...params, api_key, signature: cloudinary.utils.api_sign_request(params, api_secret!) },
+  };
 }

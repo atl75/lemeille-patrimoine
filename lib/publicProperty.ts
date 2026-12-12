@@ -1,3 +1,4 @@
+import { displayPhoto } from './propertyMedia.ts';
 import { codePostalDe } from './sectors.ts';
 import { lotsImmeublePublics } from './immeuble.ts';
 
@@ -16,7 +17,7 @@ import { lotsImmeublePublics } from './immeuble.ts';
 // Évite d'embarquer descriptions, galeries complètes, plans, vidéos, map… ×N biens.
 export function toPublicPropertyCard(p: any) {
   if (!p || typeof p !== 'object') return p;
-  const firstImage = Array.isArray(p.images) && p.images[0] ? [p.images[0]] : [];
+  const firstImage = Array.isArray(p.images) && p.images[0] ? [displayPhoto(p.images[0], p.photoWatermark === true)] : [];
   return {
     id: p.id,
     title: p.title,
@@ -78,7 +79,8 @@ export function toPublicProperty(p: any) {
     propertyTaxAmount: p.propertyTaxAmount,
     coproChargesMonthly: p.coproChargesMonthly,
     description: p.description,
-    images: p.images,
+    images: p.photoWatermark === true && Array.isArray(p.images)
+      ? p.images.map((src: string) => displayPhoto(src, true)) : p.images,
     features: p.features,
     dpe: p.dpe,
     videoUrl: p.videoUrl,

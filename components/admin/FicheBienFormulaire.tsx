@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import FeaturePicker from "@/components/FeaturePicker";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
 import { nombreDecimalFr } from "@/lib/formatFr";
+import { agencyPhoto, uploadedVideoSrc } from '@/lib/propertyMedia';
+import { usePropertyVideoUpload } from '@/lib/usePropertyVideoUpload';
 import ImageUploader from "@/components/ImageUploader";
 import CompanyAutocomplete from "@/components/CompanyAutocomplete";
 import CollapsibleSection from "@/components/CollapsibleSection";
@@ -50,6 +52,7 @@ export default function FicheBienFormulaire({
   const { confirm, dialog } = useConfirm();
 
   const [editing, setEditing] = useState<Partial<Bien> | null>(bienInitial);
+  const videoUpload = usePropertyVideoUpload(url => setEditing(prev => prev ? { ...prev, videoUrl: url } : null), toast);
   const [saving, setSaving] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [genMandate, setGenMandate] = useState(false);
@@ -154,13 +157,13 @@ export default function FicheBienFormulaire({
   // enregistrées. Repris tel quel de la page liste.
   useEffect(() => {
     const h = (e: BeforeUnloadEvent) => {
-      if (!dirty) return;
+      if (!dirty && !videoUpload.busy) return;
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
-  }, [dirty]);
+  }, [dirty, videoUpload.busy]);
 
   // Les règles vivent dans lib/validationBien, où elles se testent.
   const ownerErrors = erreursProprietaires(editing?.owners);
@@ -317,7 +320,7 @@ export default function FicheBienFormulaire({
   };
 
   const handleSave = async () => {
-    if (!editing) return;
+    if (!editing || videoUpload.busy) return;
     
     // Validation rapide
     if (!editing.title || !editing.city || !editing.description) {
@@ -1191,31 +1194,46 @@ export default function FicheBienFormulaire({
             <CollapsibleSection
               title="Photos et vidéo"
               subtitle={
-                (editing.images?.length || 0) === 0
+                ((editing.images?.length || 0) === 0
                   ? "Aucune photo — la fiche sort de l'index sans visuel"
                   : `${editing.images!.length} photo${editing.images!.length > 1 ? 's' : ''}`
-                    + ' · la première sert de couverture'
+                    + ' · la première sert de couverture')
                     + (editing.videoUrl ? ' · une vidéo' : '')
               }
             >
               <ImageUploader
+                watermark={editing.photoWatermark === true}
                 images={editing.images || []}
                 onChange={images => updateField('images', images)}
               />
 
-              {/* La vidéo tient au même sujet que les photos : c'est le visuel
-                  du bien. Elle vivait juste sous le tiroir, seule, ce qui
-                  laissait une ligne orpheline sous un bloc replié. */}
-              <div className="mt-3">
-              <label className="block text-xs font-medium mb-1">Vidéo (lien YouTube / Vimeo)</label>
-              <input
-                type="url"
-                value={editing.videoUrl || ''}
-                onChange={(e) => updateField('videoUrl', e.target.value)}
-                className="w-full px-2 py-1 text-xs border rounded"
-                placeholder="https://www.youtube.com/watch?v=..."
-                data-testid="input-video-url"
-              />
+              <label className="mt-4 flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={editing.photoWatermark === true}
+                  onChange={e => updateField('photoWatermark', e.target.checked)} />
+                Afficher le logo en filigrane sur les photos du bien
+              </label>
+              {editing.photoWatermark && editing.images?.some(src => !agencyPhoto(src)) && (
+                <p className="text-sm text-amber-800">Pour appliquer le filigrane aux photos provenant d’un lien externe, importez leurs fichiers ici.</p>
+              )}
+              <div className="mt-5 space-y-2">
+                <label className="block text-sm font-medium" htmlFor="bien-video-file">Importer une vidéo de visite</label>
+                <input id="bien-video-file" type="file" accept=".mp4,.mov,.webm"
+                  disabled={saving || videoUpload.busy} aria-describedby="bien-video-aide"
+                  onChange={e => { void videoUpload.upload(e.target.files?.[0]); e.target.value = ''; }} />
+                <p id="bien-video-aide" className="text-xs text-stone-600">MP4, MOV ou WebM, jusqu’à 100 Mo. Une vidéo par fiche.</p>
+                {videoUpload.busy && <p role="status">Envoi de la vidéo en cours…</p>}
+                {uploadedVideoSrc(editing.videoUrl) ? <>
+                  <video controls playsInline preload="metadata" src={uploadedVideoSrc(editing.videoUrl)!}
+                    className="w-full max-h-64 rounded" aria-label="Aperçu de la vidéo importée" />
+                  <button type="button" className="text-sm underline" disabled={saving || videoUpload.busy}
+                    onClick={() => updateField('videoUrl', '')}>Retirer la vidéo</button>
+                </> : <>
+                  <label htmlFor="bien-video-url" className="block text-sm">Ou coller un lien YouTube / Vimeo</label>
+                  <input id="bien-video-url" type="url" disabled={saving || videoUpload.busy} value={editing.videoUrl || ''}
+                    onChange={e => updateField('videoUrl', e.target.value)}
+                    className="w-full px-2 py-1 text-sm border rounded"
+                    placeholder="https://…" data-testid="input-video-url" />
+                </>}
               </div>
             </CollapsibleSection>
 
@@ -1233,7 +1251,7 @@ export default function FicheBienFormulaire({
               )}
               <button
                 onClick={handleSave}
-                disabled={saving}
+                disabled={saving || videoUpload.busy}
                 className="px-4 py-2 bg-[#B89C6D] text-white rounded hover:bg-[#A68B5D] disabled:opacity-50"
                 data-testid="button-save-property"
               >
@@ -1241,7 +1259,7 @@ export default function FicheBienFormulaire({
               </button>
               <button
                 onClick={async () => {
-                  if (dirty && !(await confirm('Vos modifications non enregistrées seront perdues.', { title: 'Abandonner les modifications ?' }))) return;
+                  if ((dirty || videoUpload.busy) && !(await confirm('Vos modifications non enregistrées seront perdues.', { title: 'Abandonner les modifications ?' }))) return;
                   // `setEditing(null)` laissait une PAGE BLANCHE : le composant
                   // n'a plus rien à rendre. Les deux appelants passent pourtant
                   // un `onAnnule` qui ramène à la liste — il n'était jamais

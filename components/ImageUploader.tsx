@@ -5,14 +5,17 @@ import { useState, useRef, useEffect, useId, DragEvent } from "react";
 import { Upload, X, Image as ImageIcon, ChevronUp, ChevronDown, GripVertical } from "lucide-react";
 import { useDragReorder } from "@/lib/useDragReorder";
 
+import { displayPhoto } from '@/lib/propertyMedia';
+
 type ImageUploaderProps = {
+  watermark?: boolean;
   images: string[];
   onChange: (images: string[]) => void;
 };
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 Mo
 
-export default function ImageUploader({ images, onChange }: ImageUploaderProps) {
+export default function ImageUploader({ images, onChange, watermark = false }: ImageUploaderProps) {
   const reorderId = useId();
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -306,7 +309,7 @@ export default function ImageUploader({ images, onChange }: ImageUploaderProps) 
                 <div className="aspect-video bg-gray-100 relative">
                   {img.startsWith("data:") || img.startsWith("http") || img.startsWith("/") ? (
                     <img
-                      src={cldImg(img, 480)}
+                      src={cldImg(displayPhoto(img, watermark), 480)}
                       alt={`Image ${idx + 1}`}
                       loading="lazy"
                       draggable={false}

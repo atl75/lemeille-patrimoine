@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { displayPhoto } from '@/lib/propertyMedia';
 import { readJSON } from '@/lib/utils';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -205,7 +206,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       const toEmbeddable = async (url: string): Promise<{ img: any } | null> => {
         try {
           let bytes: Uint8Array;
-          let src = url;
+          let src = displayPhoto(url, p.photoWatermark === true);
           // Cloudinary : JPG allégé (pdf-lib ne gère que jpg/png ; largeur bornée
           // pour garder un PDF léger même avec beaucoup de photos)
           if (/res\.cloudinary\.com\/.+\/upload\//.test(src)) {

@@ -205,6 +205,7 @@ export const insertPropertySchema = createInsertSchema(properties, {
   chargesStatement: z.string().optional()
 }).extend({
   unlisted: z.boolean().optional(),
+  photoWatermark: z.boolean().optional(),
   buildingLots:z.array(z.object({id:z.string().min(1).max(100),label:z.string().trim().min(1).max(100),
     type:z.enum(['APPARTEMENT','LOCAL_COMMERCIAL','BUREAU','ANNEXE','AUTRE']),surface:z.number().finite().positive().max(1000000).optional(),
     occupancy:z.enum(['INCONNU','LIBRE','OCCUPE'])}).strict()).max(50)
