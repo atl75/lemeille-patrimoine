@@ -1,4 +1,5 @@
 "use client";
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import AdminShell from "@/components/AdminShell";
 import Breadcrumb from "@/components/Breadcrumb";
 import FeaturePicker from "@/components/FeaturePicker";
@@ -358,7 +359,7 @@ export default function Page() {
                           )}
                         </div>
                         <div className="text-sm opacity-70 mb-2">
-                          {property.city} • {property.region} • {property.rooms} pièces • {property.surface} m²
+                          Réf. {referenceBienCourte(property.id)} • {property.city} • {property.region} • {property.rooms} pièces • {property.surface} m²
                         </div>
                         <div className="text-lg font-semibold text-[#B89C6D]">
                           {property.price.toLocaleString('fr-FR')} €

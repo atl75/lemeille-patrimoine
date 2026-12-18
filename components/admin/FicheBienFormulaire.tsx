@@ -1,4 +1,5 @@
 "use client";
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import { useEffect, useMemo, useRef, useState } from "react";
 import FeaturePicker from "@/components/FeaturePicker";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
@@ -384,7 +385,7 @@ export default function FicheBienFormulaire({
   };
 
   if (!editing) return null;
-  const lienPublic = editing.id ? `https://lemeillepatrimoine.com/immobilier/biens/${encodeURIComponent(editing.id)}` : null;
+  const lienPublic = editing.id ? `https://lemeillepatrimoine.com/immobilier/biens/${referenceBienCourte(editing.id)}` : null;
 
   return (
     <>

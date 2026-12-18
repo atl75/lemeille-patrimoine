@@ -1,5 +1,6 @@
 "use client";
 
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import Hero from "@/components/Hero";
 import Breadcrumb from "@/components/Breadcrumb";
 import MapEmbed from "@/components/MapEmbed";
@@ -34,7 +35,7 @@ export default function Page(){
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sujet = params.get('topic');
-    const ref = referenceBien(params.get('ref'));
+    const ref = referenceBienCourte(referenceBien(params.get('ref')));
     setBienRef(ref);
     const programme = ref ? '' : referenceBien(params.get('programme'));
     setProgrammeRef(programme);

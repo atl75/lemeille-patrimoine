@@ -1,10 +1,12 @@
+import { referenceBienCourte } from './referenceBienCourte.ts';
+
 /** Une référence issue d'une URL reste une saisie visiteur, pas une preuve de disponibilité. */
 export function referenceBien(value: unknown): string {
   return typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : '';
 }
 
 export function contactBien(p: { id?: unknown; status?: unknown; sold?: unknown }) {
-  const ref = referenceBien(p.id);
+  const ref = referenceBienCourte(referenceBien(p.id));
   const vendu = p.sold === true || p.status === 'SOLD';
   const statut = vendu ? 'Vendu' : p.status === 'UNDER_OFFER' ? 'Sous promesse'
     : p.status === 'OFFER_RECEIVED' ? 'Sous offre' : '';
@@ -19,7 +21,7 @@ export function contactBien(p: { id?: unknown; status?: unknown; sold?: unknown 
 
 /** Le préfixe visible dans le formulaire suit le message jusque dans le CRM et l'email. */
 export function contexteBien(ref: unknown): string {
-  const id = referenceBien(ref);
+  const id = referenceBienCourte(referenceBien(ref));
   return id ? `Bien concerné : ${id}\n\n` : '';
 }
 

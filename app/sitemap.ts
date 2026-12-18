@@ -1,3 +1,4 @@
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import { propertyInCatalog } from '@/lib/propertyVisibility';
 import type { MetadataRoute } from 'next';
 import { readJSON } from '@/lib/utils';
@@ -42,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const propertyUrls: MetadataRoute.Sitemap = (Array.isArray(properties) ? properties : [])
     .filter((p: any) => propertyInCatalog(p) && !isThinListing(p))
-    .map((p: any) => ({ url: `${SITE}/immobilier/biens/${p.id}`, changeFrequency: 'weekly', priority: 0.8 }));
+    .map((p: any) => ({ url: `${SITE}/immobilier/biens/${referenceBienCourte(p.id)}`, changeFrequency: 'weekly', priority: 0.8 }));
 
   const programUrls: MetadataRoute.Sitemap = (Array.isArray(programs) ? programs : [])
     .filter((p: any) => p && p.visible !== false)

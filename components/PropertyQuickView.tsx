@@ -1,4 +1,5 @@
 "use client";
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import Link from "next/link";
 import { contactBien } from "@/lib/propertyContact";
 import { propertyTypology } from "@/lib/propertyLabel";
@@ -103,7 +104,7 @@ export default function PropertyQuickView({
             <Link href={contact.href} className="btn btn-gold">
               {contact.label}
             </Link>
-            <Link href={`/immobilier/biens/${property.id}`} className="btn">
+            <Link href={`/immobilier/biens/${referenceBienCourte(property.id)}`} className="btn">
               Voir la fiche complète
             </Link>
           </div>

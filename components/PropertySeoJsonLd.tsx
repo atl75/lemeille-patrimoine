@@ -1,3 +1,4 @@
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import JsonLd from './JsonLd';
 
 type PropertyLd = {
@@ -20,7 +21,7 @@ type PropertyLd = {
 // pièces » et à afficher des résultats enrichis.
 export default function PropertySeoJsonLd({ property: p }: { property: PropertyLd }) {
   const base = process.env.NEXT_PUBLIC_SITE_URL || "https://lemeillepatrimoine.com";
-  const url = `${base}/immobilier/biens/${p.id}`;
+  const url = `${base}/immobilier/biens/${referenceBienCourte(p.id)}`;
   const abs = (src: string) =>
     src?.startsWith("http") ? src : `${base}${src?.startsWith("/") ? "" : "/"}${src}`;
   const images =

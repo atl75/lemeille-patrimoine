@@ -1,4 +1,5 @@
 "use client";
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import AdminShell from "@/components/AdminShell";
 import { useToast } from "@/components/Toast";
 import Breadcrumb from "@/components/Breadcrumb";
@@ -1194,7 +1195,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                       {biensOfSeller(lead.id).map((b: any, i: number) => (
                         <span key={b.id}>
                           {i > 0 && ', '}
-                          <a href={`/admin/contenu/biens?edit=${b.id}`} className="underline hover:opacity-70">{b.title || b.id}</a>
+                          <a href={`/admin/contenu/biens?edit=${b.id}`} className="underline hover:opacity-70">{b.title || referenceBienCourte(b.id)}</a>
                           {b.mandateSignStatus === 'SIGNED' ? ' ✔' : ''}
                         </span>
                       ))}
@@ -1213,7 +1214,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                           <span className="opacity-80">
                             <span className="font-medium text-teal-700">🎯 Bien visé :</span>{' '}
                             {b ? (
-                              <a href={`/immobilier/biens/${b.id}`} target="_blank" rel="noopener noreferrer" className="underline">{b.title || b.id}{b.city ? ` — ${b.city}` : ''}</a>
+                              <a href={`/immobilier/biens/${referenceBienCourte(b.id)}`} target="_blank" rel="noopener noreferrer" className="underline">{b.title || referenceBienCourte(b.id)}{b.city ? ` — ${b.city}` : ''}</a>
                             ) : lead.interestPropertyId}
                           </span>
                         );
@@ -1292,8 +1293,8 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                           <div className="space-y-1">
                             {matchingBiens(currentBuyerCriteria()).map((b: any) => (
                               <div key={b.id} className="flex items-center gap-2 text-sm">
-                                <a href={`/immobilier/biens/${b.id}`} target="_blank" rel="noopener noreferrer" className="underline flex-1">
-                                  {b.title || b.id}{b.city ? ` — ${b.city}` : ''}{!b.priceOnRequest && b.price ? ` · ${Number(b.price).toLocaleString('fr-FR')} €` : ''}
+                                <a href={`/immobilier/biens/${referenceBienCourte(b.id)}`} target="_blank" rel="noopener noreferrer" className="underline flex-1">
+                                  {b.title || referenceBienCourte(b.id)}{b.city ? ` — ${b.city}` : ''}{!b.priceOnRequest && b.price ? ` · ${Number(b.price).toLocaleString('fr-FR')} €` : ''}
                                 </a>
                                 <a href={`/admin/contenu/biens?edit=${b.id}`} className="text-gray-500 hover:opacity-70" title="Ouvrir le bien"><Edit2 className="w-3.5 h-3.5" /></a>
                               </div>
@@ -1427,7 +1428,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                           <div className="space-y-1">
                             {biensOfSeller(lead.id).map((b: any) => (
                               <div key={b.id} className="flex items-center gap-2 text-sm">
-                                <a href={`/admin/contenu/biens?edit=${b.id}`} className="underline flex-1">{b.title || b.id}{b.city ? ` — ${b.city}` : ''}</a>
+                                <a href={`/admin/contenu/biens?edit=${b.id}`} className="underline flex-1">{b.title || referenceBienCourte(b.id)}{b.city ? ` — ${b.city}` : ''}</a>
                                 <a href={`/api/properties/${b.id}/mandat/pdf`} target="_blank" rel="noopener noreferrer" className="text-[#B89C6D]" title="Mandat PDF"><Download className="w-4 h-4" /></a>
                                 <button onClick={() => unlinkBien(b.id, lead.id)} className="text-red-600" title="Délier"><X className="w-4 h-4" /></button>
                               </div>

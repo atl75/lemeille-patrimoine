@@ -1,3 +1,6 @@
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
+import { findProperty } from '@/lib/propertyData';
+import { isAdmin } from '@/lib/adminGuard';
 import { NextResponse } from 'next/server';
 import { displayPhoto } from '@/lib/propertyMedia';
 import { readJSON } from '@/lib/utils';
@@ -5,9 +8,9 @@ import { readJSON } from '@/lib/utils';
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const data = await readJSON('properties.json');
-    const p = data.find((x: any) => x.id === id);
-    if (!p) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    const data = await readJSON('properties.json', { fresh: true });
+    const p = findProperty(data, id);
+    if (!p || (p.visible === false && !isAdmin(_req))) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
     const pdfDoc = await PDFDocument.create();
@@ -59,9 +62,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       page.drawText('LP', { x: cx - fs * 0.55, y: cy - fs * 0.35, size: fs, font: fontSerif, color });
     };
 
+    const ref = referenceBienCourte(p.id);
+    const referenceLabel = 'Réf. ' + ref;
     const drawChrome = (page: any) => {
       // Fond blanc, en-tête et pied minimalistes (filets dorés discrets).
       // En-tête : monogramme + nom
+      page.drawText(referenceLabel, { x: PAGE_W - MARGIN - fontBold.widthOfTextAtSize(referenceLabel, 10), y: 795, size: 10, font: fontBold, color: navy });
       drawVectorLogo(page, MARGIN, 788, 22, gold);
       page.drawText('LEMEILLE PATRIMOINE', { x: MARGIN + 32, y: 795, size: 13, font: fontSerif, color: navy });
       page.drawLine({ start: { x: MARGIN, y: 780 }, end: { x: PAGE_W - MARGIN, y: 780 }, thickness: 0.8, color: gold });
@@ -323,7 +329,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         'Content-Type': 'application/pdf',
         // « inline » : le PDF s'affiche dans l'onglet (consultable), avec un nom
         // de fichier proposé si l'utilisateur choisit de le télécharger.
-        'Content-Disposition': `inline; filename="${id}-fiche.pdf"`,
+        'Cache-Control': 'private, no-store',
+        'Content-Disposition': `inline; filename="${ref}-fiche.pdf"`,
         'Content-Length': pdfBytes.length.toString(),
       }
     });

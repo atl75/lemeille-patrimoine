@@ -1,3 +1,4 @@
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import Hero from "@/components/Hero";
 import CompositionImmeuble from '@/components/CompositionImmeuble';
 import Breadcrumb from "@/components/Breadcrumb";
@@ -12,7 +13,7 @@ import { cldImg } from "@/lib/cldImg";
 import { propertyLabel, propertyTypology } from "@/lib/propertyLabel";
 import CapaciteEmpruntSimulator from "@/components/CapaciteEmpruntSimulator";
 import PlanViewer from "@/components/PlanViewer";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { isThinListing } from '@/lib/thinListing';
@@ -37,12 +38,28 @@ function propertyMetaDescription(p: any): string {
     : 'Bien immobilier à découvrir avec Lemeille Patrimoine.';
 }
 
-export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+type BienProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+async function ficheCanonique(props: BienProps) {
   const { id } = await props.params;
   const p = await getProperty(id);
-  // Le 404 doit être levé ici : sur une route dynamique, generateMetadata
-  // s'exécute avant le composant et fige déjà le statut de la réponse.
   if (!p) notFound();
+  const ref = referenceBienCourte(p.id);
+  if (id !== ref) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(await props.searchParams)) {
+      if (value !== undefined) for (const v of [value].flat()) query.append(key, v);
+    }
+    permanentRedirect(`/immobilier/biens/${ref}${query.size ? '?' + query : ''}`);
+  }
+  return p;
+}
+
+export async function generateMetadata(props: BienProps): Promise<Metadata> {
+  const p = await ficheCanonique(props);
 
   const fallbackTitle = `${propertyTypology(p)}${p.city ? ` à ${p.city}` : ''}`;
   // Le titre commercial est le meilleur signal de recherche pour une fiche :
@@ -56,11 +73,11 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
     description,
     // Fiche vendue sans contenu : retirée de l'index sans casser l'URL.
     robots: (p.unlisted === true || isThinListing(p)) ? { index: false, follow: true } : undefined,
-    alternates: { canonical: `/immobilier/biens/${p.id}` },
+    alternates: { canonical: `/immobilier/biens/${referenceBienCourte(p.id)}` },
     openGraph: {
       title,
       description,
-      url: `/immobilier/biens/${p.id}`,
+      url: `/immobilier/biens/${referenceBienCourte(p.id)}`,
       type: 'website',
       images: coverImage ? [{ url: coverImage }] : undefined,
     },
@@ -73,13 +90,8 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   });
 }
 
-export default async function Page(props: { params: Promise<{ id: string }> }){
-  const params = await props.params;
-  const p = await getProperty(params.id);
-  // Bien inexistant ou masqué : vrai 404. Le lecteur public ne renvoie jamais
-  // visible === false. Un 200 « Bien introuvable » serait indexé par Google
-  // comme une page valide — un « soft 404 » pénalisé au référencement.
-  if (!p) notFound();
+export default async function Page(props: BienProps){
+  const p = await ficheCanonique(props);
   const imgs: string[] = Array.isArray(p.images) && p.images.length ? p.images : ['/logo.svg'];
   const fileVideo = uploadedVideoSrc(p.videoUrl);
   const video = getVideoInfo(p.videoUrl);
@@ -112,7 +124,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }){
         {p.annexSurface && <li><strong>Surface hors Carrez</strong> : {p.annexSurface} m²</li>}
         {p.propertyTaxAmount ? <li><strong>Taxe foncière</strong> : {Number(p.propertyTaxAmount).toLocaleString('fr-FR')} €/an</li> : null}
         {p.coproChargesMonthly ? <li><strong>Charges de copropriété</strong> : {Number(p.coproChargesMonthly).toLocaleString('fr-FR')} €/mois</li> : null}
-        <li><strong>Référence</strong> : {p.id}</li>
+        <li><strong>Référence</strong> : {referenceBienCourte(p.id)}</li>
       </ul>
       {Array.isArray(p.features) && p.features.length>0 && (
         <>
@@ -137,7 +149,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }){
           {propertyTypology(p)}{p.surface ? ` · ${surfaceFr(p.surface)}` : ''}{p.city ? ` · ${p.city}` : ''}{p.region ? ` · ${String(p.region).replaceAll('_', ' ')}` : ''}
         </span>}
         primary={contact}
-        secondary={{label:"Consulter la fiche PDF", href:`/api/properties/${p.id}/pdf`, blank:true}}
+        secondary={{label:"Consulter la fiche PDF", href:`/api/properties/${referenceBienCourte(p.id)}/pdf`, blank:true}}
         // La première photo du bien fait l'en-tête. Un bien sans photo retombe
         // sur l'en-tête éditorial de Hero — pas de cadre vide.
         image={(p.images && p.images[0]) || undefined}
@@ -206,7 +218,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }){
             )}
           </div>
           <Link className="btn btn-gold text-center w-full" href={contact.href}>{contact.label}</Link>
-          <a className="text-center underline underline-offset-4 py-3" href={`/api/properties/${p.id}/pdf`} target="_blank" rel="noopener noreferrer">Consulter la fiche PDF</a>
+          <a className="text-center underline underline-offset-4 py-3" href={`/api/properties/${referenceBienCourte(p.id)}/pdf`} target="_blank" rel="noopener noreferrer">Consulter la fiche PDF</a>
         </div>
       </section>
 

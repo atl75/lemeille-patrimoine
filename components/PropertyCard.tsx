@@ -1,4 +1,5 @@
 "use client";
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import { useState } from "react";
 import Link from "next/link";
 import { propertyTypology } from "@/lib/propertyLabel";
@@ -123,7 +124,7 @@ export default function PropertyCard({
         </div>
       ) : (
         <Link
-          href={`/immobilier/biens/${property.id}`}
+          href={`/immobilier/biens/${referenceBienCourte(property.id)}`}
           className="group card p-0 overflow-hidden block"
           data-testid={`card-property-${property.id}`}
         >

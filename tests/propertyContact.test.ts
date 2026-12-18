@@ -7,7 +7,7 @@ import { messageAgence } from '../lib/leadNotifications.ts';
 test('une fiche disponible propose une visite contextualisée, y compris sans statut historique', () => {
   for (const status of [undefined, '', 'AVAILABLE']) {
     assert.deepEqual(contactBien({ id: 'seo-bien', status }), {
-      label: 'Demander une visite', href: '/contact?topic=Acheter&ref=seo-bien#form', statut: '',
+      label: 'Demander une visite', href: '/contact?topic=Acheter&ref=FXGPV#form', statut: '',
     });
   }
 });
@@ -41,6 +41,6 @@ test('la référence et le message arrivent au CRM et à la notification, avec l
   const lead = preparerLead({ firstName: 'Test', email: 'test@example.com', consent: true, topic: 'Acheter',
     message: messageAvecBien('Bonjour <test>', 'seo-bien') }, false, 'test', '2026-09-11T12:00:00Z');
   assert.equal(lead.role, 'ACHETEUR');
-  assert.equal(lead.message, 'Bien concerné : seo-bien\n\nBonjour <test>');
-  assert.match(messageAgence(lead, 'agence@example.com').html, /Bien concerné : seo-bien<br><br>Bonjour &lt;test&gt;/);
+  assert.equal(lead.message, 'Bien concerné : FXGPV\n\nBonjour <test>');
+  assert.match(messageAgence(lead, 'agence@example.com').html, /Bien concerné : FXGPV<br><br>Bonjour &lt;test&gt;/);
 });

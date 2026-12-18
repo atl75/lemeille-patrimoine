@@ -1,3 +1,4 @@
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import { NextResponse } from 'next/server';
 import { envoyerEmail } from '@/lib/envoiEmail';
 import type { NextRequest } from 'next/server';
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const rooms = p.rooms ? `${p.rooms} pièces` : '';
     const specs = [surface, rooms].filter(Boolean).join(' · ');
     const img = Array.isArray(p.images) && p.images[0] ? p.images[0] : '';
-    const url = `${base}/immobilier/biens/${p.id}`;
+    const url = `${base}/immobilier/biens/${referenceBienCourte(p.id)}`;
     return `
       <tr><td style="padding:0 0 16px">
         <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E4DECF;border-radius:10px;overflow:hidden">

@@ -1,3 +1,4 @@
+import { referenceBienCourte, nouvelIdBien } from '@/lib/referenceBienCourte';
 import { propertyInCatalog } from '@/lib/propertyVisibility';
 import { NextResponse } from 'next/server';
 import { envoyerLot } from '@/lib/envoiEmail';
@@ -29,7 +30,7 @@ async function notifySubscribers(item: any) {
     if (matching.length === 0) return;
 
     const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://lemeillepatrimoine.com';
-    const url = `${base}/immobilier/biens/${item.id}`;
+    const url = `${base}/immobilier/biens/${referenceBienCourte(item.id)}`;
     const region = (item.region || '').toString().replaceAll('_', ' ');
     const price = item.price ? Number(item.price).toLocaleString('fr-FR') + ' €' : '';
     const html = `
@@ -77,8 +78,11 @@ export async function POST(req: NextRequest) {
   }
   const erreur = erreurPublicationBien(validation.data);
   if (erreur) return NextResponse.json({ error: erreur }, { status: 400 });
-  const item = { id: uid('b'), ...validation.data };
-  await updateJSON(FILE, data => { data.push(item); });
+  const item = { ...validation.data, id: '' };
+  await updateJSON(FILE, data => {
+    item.id = nouvelIdBien(data.map((p: { id: string }) => p.id), () => uid('b'));
+    data.push(item);
+  });
   revalidatePublicProperties();
   await rememberNotaries(item);
   await notifySubscribers(item);

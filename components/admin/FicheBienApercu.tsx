@@ -1,4 +1,5 @@
 "use client";
+import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import { useEffect, useState } from "react";
 import { cldImg } from "@/lib/cldImg";
 import Link from "next/link";
@@ -210,7 +211,7 @@ const openDocument = (url: string) => {
                     ) : null}
                     <div className="flex justify-between">
                       <span className="text-gray-600">Référence :</span>
-                      <span className="font-medium">{bien.id}</span>
+                      <span className="font-medium">{referenceBienCourte(bien.id)}</span>
                     </div>
                     {bien.cadastralReference && (
                       <div className="flex justify-between">

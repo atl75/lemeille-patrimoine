@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Pannes et mutations exclusivement sur une copie isolée avec biens fictifs. */
 import assert from 'node:assert/strict';
+import { referenceBienCourte } from '../lib/referenceBienCourte.ts';
 import fs from 'node:fs/promises';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -23,6 +24,7 @@ const property = { id: 'probe-public', title: 'Bien fictif initial', visible: tr
   surface: 40, rooms: 2, price: 100000, description: 'Description fictive, aucune donnée réelle.', images: [], features: [],
   owners: ['MARQUEUR_PRIVE'], titleDeed: '/MARQUEUR_PRIVE.pdf', internalFutureField: 'MARQUEUR_PRIVE',
   map: { precision: 'AREA', query: 'ADRESSE_PRIVEE', zoom: 12 } };
+const publicPath = '/immobilier/biens/' + referenceBienCourte(property.id);
 const hidden = { ...property, id: 'probe-hidden', visible: false };
 const file = path.join(dir, 'data/properties.json');
 const save = data => fs.writeFile(file, JSON.stringify(data));
@@ -61,12 +63,21 @@ try {
   }
   assert.equal((await get('/immobilier/biens/probe-hidden', true)).status, 404);
   check('Une session admin ne publie pas un bien masqué dans la vitrine');
-  const pageAdmin = await get('/immobilier/biens/probe-public', true); assert.equal(pageAdmin.status, 200);
+  const legacy = await get('/immobilier/biens/probe-public?utm_source=test');
+  assert.equal(legacy.status, 308);
+  assert.equal(new URL(legacy.headers.get('location'), base).href, base + publicPath + '?utm_source=test');
+  assert.equal((await get('/api/properties/' + referenceBienCourte(hidden.id) + '/pdf')).status, 404);
+  assert.equal((await get('/immobilier/biens/' + referenceBienCourte(hidden.id))).status, 404);
+  const pdf = await get('/api/properties/' + referenceBienCourte(property.id) + '/pdf');
+  assert.equal(pdf.status, 200);
+  assert.ok(pdf.headers.get('content-disposition').includes(referenceBienCourte(property.id) + '-fiche.pdf'));
+  check('Lien historique avec suivi, PDF court et confidentialité');
+  const pageAdmin = await get(publicPath, true); assert.equal(pageAdmin.status, 200);
   assert.doesNotMatch(await pageAdmin.text(), /MARQUEUR_PRIVE|ADRESSE_PRIVEE/);
   check('La page publique reste projetée même avec une session admin');
   for (const [title, price] of [['Bien fictif initial', 100000], ['Bien fictif modifié', 110000]]) {
     await save([{ ...property, title, price }, hidden]);
-    const r = await get('/immobilier/biens/probe-public'); assert.equal(r.status, 200);
+    const r = await get(publicPath); assert.equal(r.status, 200);
     const body = await r.text(); const $ = load(body);
     assert.equal($('h1').text(), title); assert.ok($('title').text().includes(title));
     assert.ok($('meta[name="description"]').attr('content').replace(/[\s\u202f\u00a0]/g, '').includes(String(price)));
@@ -74,26 +85,26 @@ try {
     check('Métadonnées et corps frais sans reconstruction : ' + title);
   }
   await save([{ ...property, visible: false }, hidden]);
-  assert.equal((await get('/immobilier/biens/probe-public')).status, 404);
+  assert.equal((await get(publicPath)).status, 404);
   assert.equal((await get('/api/properties/probe-public')).status, 404);
   check('Masquage effectif dès la lecture suivante');
   for (const broken of ['{corrompu', '{}']) {
     await fs.writeFile(file, broken);
-    for (const route of ['/api/properties/probe-public', '/immobilier/biens/probe-public']) {
+    for (const route of ['/api/properties/probe-public', publicPath]) {
       assert.equal((await get(route)).status, 500); check('Erreur de stockage explicite, pas faux 404 : ' + broken + ' ' + route);
     }
   }
   await save([property]); await fs.rename(file, file + '.fictif-backup');
-  for (const route of ['/api/properties/probe-public', '/immobilier/biens/probe-public']) {
+  for (const route of ['/api/properties/probe-public', publicPath]) {
     assert.equal((await get(route)).status, 500); check('Collection absente : erreur explicite ' + route);
   }
   await fs.rename(file + '.fictif-backup', file);
-  assert.equal((await get('/immobilier/biens/probe-public')).status, 200);
+  assert.equal((await get(publicPath)).status, 200);
   check('Récupération sans redémarrage après restauration fictive');
   await save([{ ...property, map: { ...property.map, precision: 'EXACT', query: 'ADRESSE_PUBLIQUE' } }]);
   const exact = await get('/api/properties/probe-public'); assert.equal(exact.status, 200);
   assert.equal((await exact.json()).map.query, 'ADRESSE_PUBLIQUE');
-  assert.match(await (await get('/immobilier/biens/probe-public')).text(), /ADRESSE_PUBLIQUE/);
+  assert.match(await (await get(publicPath)).text(), /ADRESSE_PUBLIQUE/);
   check('Adresse précise conservée quand sa publication est explicite');
   console.log(JSON.stringify({ checks, isolated: true, directory: dir }));
 } catch (error) { console.error(serverLog.slice(-4000)); throw error; }

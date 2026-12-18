@@ -13,7 +13,7 @@ const fixture = await (await get('/api/articles')).json();
 assert.deepEqual(fixture.map(a => a.id).sort(), ['seo-a', 'seo-b', 'seo-c'], 'Collections fictives requises ; arrêter plutôt que tester des données métier');
 let count = 0;
 const staticPaths = ['/', '/vendre', '/immobilier/estimation', '/actualites', '/contact', '/immobilier', '/programmes', '/qui-suis-je', '/references', '/faq', '/financement', '/partenaires', '/cookies', '/confidentialite', '/mentions-legales', '/bareme-honoraires', '/avis'];
-const dynamicPaths = [...Object.keys(SECTORS).map(s => '/secteurs/' + s), '/immobilier/biens/seo-bien', '/immobilier/biens/seo-vendu', '/programmes/seo-programme', '/programmes/seo-programme/lots/1', ...articles.filter(a => a.published).map(a => '/actualites/' + a.slug)];
+const dynamicPaths = [...Object.keys(SECTORS).map(s => '/secteurs/' + s), '/immobilier/biens/FXGPV', '/immobilier/biens/HMW05', '/programmes/seo-programme', '/programmes/seo-programme/lots/1', ...articles.filter(a => a.published).map(a => '/actualites/' + a.slug)];
 const rendered = new Map();
 for (const path of [...staticPaths, ...dynamicPaths]) {
   const response = await get(path);
@@ -31,7 +31,7 @@ for (const path of [...staticPaths, ...dynamicPaths]) {
   for (const selector of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) assert.ok(one(selector).attr('content')?.startsWith(base + '/'), path + ': image locale ou repli');
   assert.equal($('#seo-injection').length, 0, 'Pas de sortie HTML depuis une métadonnée');
   for (const el of $('script[type="application/ld+json"]').toArray()) JSON.parse($(el).text());
-  if (path === '/avis' || path.endsWith('/seo-vendu')) assert.match($('meta[name="robots"]').attr('content') || '', /noindex/);
+  if (path === '/avis' || path.endsWith('/HMW05')) assert.match($('meta[name="robots"]').attr('content') || '', /noindex/);
   else assert.doesNotMatch($('meta[name="robots"]').attr('content') || '', /noindex/);
   rendered.set(path, $);
   console.log('✓ Métadonnées complètes : ' + path); count++;
