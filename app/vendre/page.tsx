@@ -194,7 +194,7 @@ export default async function Page() {
       <div id="estimation" className="scroll-mt-24">
         <Section
           title="Estimez votre bien gratuitement"
-          subtitle="Décrivez votre bien pour préparer notre échange. Votre avis de valeur personnalisé vous sera remis sous 24 heures maximum après la visite, gratuitement et sans engagement."
+          subtitle="Je vous rappelle sous 48 heures. Avis de valeur sous 24 heures maximum après la visite, sans engagement."
         >
           <div className="max-w-3xl mx-auto">
             <EstimationForm />

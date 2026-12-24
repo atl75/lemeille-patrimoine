@@ -62,9 +62,10 @@ export default function ChatWidget() {
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? "Fermer l'assistant" : "Ouvrir l'assistant Lemeille Patrimoine"}
         data-testid="button-chat-toggle"
-        className="fixed bottom-24 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#1F3B2C] text-white shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B89C6D]"
+        className="md:fixed md:bottom-24 md:right-5 md:z-50 flex gap-1.5 h-11 px-3 text-sm md:h-14 md:w-14 md:px-0 items-center justify-center rounded-full bg-[#1F3B2C] text-white shadow-lg transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B89C6D]"
       >
         {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
+        <span className="md:hidden">{open ? "Fermer" : "Assistant"}</span>
       </button>
 
       {open && (
@@ -72,9 +73,13 @@ export default function ChatWidget() {
           ref={panelRef}
           role="dialog"
           aria-label="Assistant Lemeille Patrimoine"
-          className="fixed bottom-[168px] right-5 z-50 flex h-[70vh] max-h-[560px] w-[90vw] max-w-sm flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-black/10"
+          className="fixed bottom-3 right-3 z-50 flex h-[min(76dvh,560px)] w-[calc(100vw-1.5rem)] md:bottom-[168px] md:right-5 md:h-[70vh] md:max-h-[560px] md:w-[90vw] max-w-sm flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-black/10"
         >
-          <div className="bg-[#1F3B2C] px-4 py-3 text-white">
+          <div className="relative bg-[#1F3B2C] pl-4 pr-14 py-3 text-white">
+            <button type="button" aria-label="Fermer la conversation" onClick={() => setOpen(false)}
+              className="absolute right-1 top-2 flex h-11 w-11 items-center justify-center">
+              <X className="h-6 w-6" />
+            </button>
             <div className="luxe text-lg">Assistant Lemeille Patrimoine</div>
             <div className="text-xs text-white/70">Réponse en quelques secondes</div>
           </div>

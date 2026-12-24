@@ -263,7 +263,7 @@ export default async function Home() {
 
       {/* Estimation gratuite — demande client */}
       <div id="estimation" className="scroll-mt-24">
-        <Section title="Estimez votre bien gratuitement" subtitle="Décrivez votre bien : je vous rappelle pour préparer la visite, puis vous remets un avis de valeur argumenté sous 24 heures maximum après la visite. Gratuit et sans engagement.">
+        <Section title="Estimez votre bien gratuitement" subtitle="Je vous rappelle sous 48 heures. Avis de valeur sous 24 heures maximum après la visite, sans engagement.">
           <div className="max-w-3xl mx-auto">
             <EstimationForm />
           </div>

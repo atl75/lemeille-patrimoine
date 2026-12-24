@@ -7,7 +7,7 @@ import { CONSENT_KEY, createConsent, isAudiencePage, parseConsent } from '@/lib/
 import type { AudienceConsent } from '@/lib/cookieConsent';
 import { setAnalyticsConsent } from '@/lib/analytics';
 
-const ConsentContext = createContext({ openPreferences: () => {}, noticeVisible: false });
+const ConsentContext = createContext({ openPreferences: () => {}, noticeVisible: false, notice: null as React.ReactNode });
 export const useAudiencePreferences = () => useContext(ConsentContext);
 
 export function AudiencePreferencesButton() {
@@ -68,17 +68,24 @@ export function AnalyticsProvider({ children, measurementId }: { children: React
   }
   const noticeVisible = ready && !choice && isAudiencePage(pathname);
   const explanation = <p className="text-sm leading-relaxed">Avec votre accord, Google Analytics mesure les visites et les demandes de contact pour améliorer le site. Refuser ne change rien à l’accès aux annonces et aux formulaires. Votre choix est conservé sur cet appareil pendant 180 jours. <Link href="/cookies" className="underline underline-offset-2" onClick={closePreferences}>En savoir plus</Link>.</p>;
-  const actions = <div className="flex flex-wrap gap-3 mt-4">
+  const actions = <div className="flex flex-wrap gap-3 mt-2 md:mt-4">
     <button type="button" className="consent-choice" onClick={() => choose(false)}>Refuser</button>
     <button type="button" className="consent-choice" onClick={() => choose(true)}>Accepter</button>
   </div>;
 
-  return <ConsentContext.Provider value={{ openPreferences: () => setPreferences(true), noticeVisible: noticeVisible || preferences }}>
+  const notice = noticeVisible && (
+    <section aria-labelledby="audience-title" className="consent-notice">
+      <h2 id="audience-title" className="max-md:sr-only luxe text-xl mb-2">Votre choix pour la mesure d’audience</h2>
+      <p className="text-sm md:hidden">
+        Autorisez-vous Google Analytics à mesurer les visites et les demandes de contact ?{" "}
+        <button type="button" className="underline" onClick={() => setPreferences(true)}>En savoir plus</button>
+      </p>
+      <div className="hidden md:block">{explanation}</div>
+      {actions}
+    </section>
+  );
+  return <ConsentContext.Provider value={{ openPreferences: () => setPreferences(true), noticeVisible: noticeVisible || preferences, notice }}>
     {children}
-    {noticeVisible && <section aria-labelledby="audience-title" className="consent-notice">
-      <h2 id="audience-title" className="luxe text-xl mb-2">Votre choix pour la mesure d’audience</h2>
-      {explanation}{actions}
-    </section>}
     <dialog ref={dialog} className="consent-dialog" aria-labelledby="preferences-title" onCancel={() => setPreferences(false)} onClose={() => setPreferences(false)} onKeyDown={event => {
       if (event.key !== 'Tab') return;
       const items = event.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');

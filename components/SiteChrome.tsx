@@ -1,7 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -19,25 +18,8 @@ import { useAudiencePreferences } from '@/components/AnalyticsProvider';
 // document contractuel sans distraction.
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "";
-  const { noticeVisible } = useAudiencePreferences();
+  const { noticeVisible, notice } = useAudiencePreferences();
   const bare = pathname.startsWith("/mandat/signer");
-  const [formulaireVisible, setFormulaireVisible] = useState(false);
-  useEffect(() => {
-    setFormulaireVisible(false);
-    const formulaires = document.querySelectorAll('main #estimation, main #form');
-    if (!formulaires.length) return;
-    const visibles = new Set<Element>();
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) visibles.add(entry.target);
-        else visibles.delete(entry.target);
-      }
-      setFormulaireVisible(visibles.size > 0);
-    });
-    formulaires.forEach(formulaire => observer.observe(formulaire));
-    return () => observer.disconnect();
-  }, [pathname]);
-
   if (bare) return <>{children}</>;
 
   // Bloc CTA de bas de page sur les pages publiques internes — pas sur
@@ -54,14 +36,18 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     <>
       <a href="#contenu-principal" className="skip-link">Aller au contenu</a>
       <Header />
+      {notice}
       <div id="contenu-principal" tabIndex={-1}>{children}</div>
       {!noCta && <CtaBand investissement={pathname === "/programmes" || pathname.startsWith("/programmes/")} />}
+      {/* Sur téléphone, les raccourcis restent dans le flux, sans masquer le contenu. */}
+      {!pathname.startsWith("/admin") && (
+        <div role="region" aria-label="Contact rapide"
+          className={`flex justify-center gap-3 py-5 md:py-0 ${noticeVisible ? "md:hidden" : ""}`}>
+          <WhatsAppButton />
+          <ChatWidget />
+        </div>
+      )}
       <Footer />
-      {/* Sur mobile, laisser toute la largeur aux champs et aux boutons du formulaire. */}
-      <div role="region" aria-label="Contact rapide" className={noticeVisible ? "hidden" : formulaireVisible ? "hidden md:block" : undefined}>
-        <WhatsAppButton />
-        <ChatWidget />
-      </div>
     </>
   );
 }

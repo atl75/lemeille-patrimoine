@@ -13,7 +13,7 @@ type TInput = {
   city: string;
   surface: number | "";
   rooms: number | "";
-  condition: "Refait à neuf" | "Bon état" | "À rafraîchir" | "À rénover";
+  condition: "" | "Refait à neuf" | "Bon état" | "À rafraîchir" | "À rénover";
   dpe: "A"|"B"|"C"|"D"|"E"|"F"|"G"|"Inconnu";
   floor?: number | "";
   elevator?: boolean;
@@ -54,7 +54,7 @@ function Groupe({ titre, children }: { titre: string; children: React.ReactNode 
   return (
     <fieldset className="grid gap-2.5">
       <legend className="text-sm font-medium text-luxe mb-1.5">{titre}</legend>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{children}</div>
+      <div className="grid min-[360px]:grid-cols-2 sm:grid-cols-3 gap-2">{children}</div>
     </fieldset>
   );
 }
@@ -75,9 +75,17 @@ function Case({ coche, onChange, children }: {
         onChange={(e) => onChange(e.target.checked)}
         className="h-4 w-4 flex-none accent-[#B89C6D]"
       />
-      <span className="leading-tight">{children}</span>
+      <span className="leading-tight break-words min-w-0">{children}</span>
     </label>
   );
+}
+
+function bienInitial(maison: boolean): TInput {
+  return {
+    sector: "normandie", type: maison ? "Maison" : "Appartement",
+    city: "", surface: "", rooms: "", condition: "", dpe: "Inconnu",
+    floor: "", extBalcon: "",
+  };
 }
 
 /* ── Formulaire ─────────────────────────────────────────────────────────── */
@@ -88,29 +96,8 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
   // visiteur a investi un peu de temps.
   const [etape, setEtape] = useState<1 | 2>(1);
 
-  const [inp, setInp] = useState<TInput>({
-    sector: "normandie",
-    type: maison ? "Maison" : "Appartement",
-    city: "",
-    surface: "",
-    rooms: "",
-    condition: "Bon état",
-    dpe: "Inconnu",
-    floor: "",
-    elevator: false,
-    extBalcon: "",
-    extTerrasse: false,
-    extJardin: false,
-    parking: false,
-    seaView: false,
-    pool: false,
-    lumineux: false,
-    calme: false,
-    cuisineEquipee: false,
-    cuisineRecente: false,
-    parquet: false,
-    dressing: false,
-  });
+  const [inp, setInp] = useState<TInput>(() => bienInitial(maison));
+  const contactFacultatif = useRef<HTMLDetailsElement>(null);
 
   // La case balcon révèle sa surface pour préparer l’avis de valeur.
   const [balcon, setBalcon] = useState(false);
@@ -138,8 +125,9 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
     const cible = focusDemande.cible === 'succes' ? confirmationRef.current
       : formRef.current?.querySelector<HTMLElement>(focusDemande.cible === 'erreur'
         ? '[aria-invalid="true"]' : `[data-estimation-focus="${focusDemande.cible}"]`);
+    if (cible?.closest('details') && contactFacultatif.current) contactFacultatif.current.open = true;
     cible?.focus({ preventScroll: true });
-    cible?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    cible?.scrollIntoView({ block: focusDemande.cible === 'etape' ? 'start' : 'center', behavior: 'instant' });
   }, [focusDemande]);
   const attributsErreur = (cle: string, obligatoire = false) => ({
     'aria-invalid': Boolean(erreurs[cle]),
@@ -188,7 +176,13 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
         topic: "Estimation gratuite",
         firstName, lastName, email, phone, consent,
         message: "Demande d'estimation gratuite envoyée depuis le site.",
-        meta: { property: inp, origine: partagerOrigine ? origine : undefined }
+        meta: { property: {
+          ...inp, condition: inp.condition || undefined,
+          floor: inp.type === 'Appartement' ? inp.floor : undefined,
+          elevator: inp.type === 'Appartement' ? inp.elevator : undefined,
+          pool: inp.type === 'Maison' ? inp.pool : undefined,
+          seaView: inp.sector === 'cote-azur' ? inp.seaView : undefined,
+        }, origine: partagerOrigine ? origine : undefined }
       };
       await envoyerDemande(payload);
       setSent(true);
@@ -220,7 +214,14 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
         <button
           type="button"
           className="btn mt-7"
-          onClick={() => { setSent(null); revenirAuBien(); }}
+          onClick={() => {
+            setInp(bienInitial(maison));
+            setBalcon(false);
+            setPartagerOrigine(false);
+            setMessageErreur("");
+            setSent(null);
+            revenirAuBien();
+          }}
         >
           Estimer un autre bien
         </button>
@@ -229,13 +230,13 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
   }
 
   return (
-    <form ref={formRef} id="estimation-form" onSubmit={envoyer} className="grid gap-5 scroll-mt-24" aria-busy={sending} noValidate>
-      <h2 tabIndex={-1} data-estimation-focus="etape" className="luxe text-xl text-luxe scroll-mt-28">
-        Étape {etape} sur 2 : {etape === 1 ? 'votre bien' : 'vos coordonnées'}
+    <form ref={formRef} id="estimation-form" onSubmit={envoyer} className="grid min-w-0 gap-3 md:gap-5 scroll-mt-24" aria-busy={sending} noValidate>
+      <h2 tabIndex={-1} data-estimation-focus="etape" className="luxe text-lg sm:text-xl text-luxe scroll-mt-20">
+        Étape {etape}/2 · {etape === 1 ? 'Votre bien' : 'Vos coordonnées'}
       </h2>
 
       {/* ── Fil de progression ───────────────────────────────────────── */}
-      <div className="flex items-center gap-3" aria-hidden>
+      <div className="hidden md:flex items-center gap-3" aria-hidden>
         {([1, 2] as const).map((n) => (
           <div key={n} className="flex flex-1 items-center gap-3">
             <span
@@ -255,8 +256,8 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
       {/* ══ ÉTAPE 1 — LE BIEN ═══════════════════════════════════════════ */}
       {etape === 1 && (
         <>
-          <div className="card p-6 md:p-7 grid gap-6">
-            <Champ label="Adresse du bien" aide="Commencez à taper, les suggestions apparaissent.">
+          <div className="card min-w-0 p-4 md:p-7 grid gap-4 md:gap-6">
+            <Champ label="Adresse du bien" aide="Saisissez une adresse ou choisissez une suggestion.">
               <AddressAutocomplete
                 inputAria={{ ...attributsErreur('city', true), 'aria-label': 'Adresse du bien' }}
                 value={inp.city}
@@ -286,14 +287,14 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
             {/* Sélecteur segmenté : deux choix, plus lisible que deux radios. */}
             <fieldset>
               <legend className="text-sm font-medium text-luxe mb-1.5">Type de bien</legend>
-              <div className="inline-grid grid-cols-2 gap-1 rounded border border-black/10 bg-black/[0.03] p-1">
+              <div className="grid sm:inline-grid grid-cols-2 gap-1 rounded border border-black/10 bg-black/[0.03] p-1">
                 {(["Appartement", "Maison"] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setInp(s => ({ ...s, type: t }))}
                     aria-pressed={inp.type === t}
-                    className={`min-h-[40px] rounded px-6 text-sm transition-colors
+                    className={`min-h-11 rounded px-1 sm:px-6 text-sm transition-colors
                       ${inp.type === t ? "bg-white font-medium text-luxe shadow-sm" : "text-luxe/80 hover:text-luxe"}`}
                   >
                     {t}
@@ -302,8 +303,7 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
               </div>
             </fieldset>
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Champ label="Surface habitable">
+            <Champ label="Surface habitable">
                 <div className="relative">
                   <input
                     className="input pr-12" type="number" min="0" step="1" inputMode="numeric"
@@ -315,90 +315,95 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
                 </div>
                 {champErreur("surface")}
               </Champ>
-              <Champ label="Nombre de pièces">
-                <input
-                  className="input" type="number" min="0" step="1" inputMode="numeric"
-                  value={inp.rooms} onChange={set("rooms") as any}
-                  onFocus={e => e.target.select()} placeholder="3"
-                />
-              </Champ>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Champ label="État général">
-                <select className="input" value={inp.condition} onChange={set("condition") as any}>
-                  {["Refait à neuf","Bon état","À rafraîchir","À rénover"].map(v=><option key={v} value={v}>{v}</option>)}
-                </select>
-              </Champ>
-              <Champ label="Diagnostic énergétique" aide="Laissez « Inconnu » si le DPE n’est pas fait.">
-                <select className="input" value={inp.dpe} onChange={set("dpe") as any}>
-                  {["A","B","C","D","E","F","G","Inconnu"].map(v=><option key={v} value={v}>{v === "Inconnu" ? "Inconnu" : `DPE ${v}`}</option>)}
-                </select>
-              </Champ>
-            </div>
-
-            {inp.type==="Appartement" && (
-              <div className="grid gap-5 sm:grid-cols-2 sm:items-end">
-                <Champ label="Étage">
-                  <input
-                    className="input" type="number" min="0" step="1" inputMode="numeric"
-                    value={inp.floor ?? ''} onChange={set("floor") as any}
-                    onFocus={e => e.target.select()} placeholder="3"
-                  />
-                </Champ>
-                <Case coche={!!inp.elevator} onChange={coche("elevator")}>Ascenseur dans l’immeuble</Case>
-              </div>
-            )}
-          </div>
-
-          <div className="card p-6 md:p-7 grid gap-6">
-            <Groupe titre="Espaces extérieurs">
-              <Case coche={!!inp.extTerrasse} onChange={coche("extTerrasse")}>Terrasse</Case>
-              <Case coche={!!inp.extJardin} onChange={coche("extJardin")}>Jardin</Case>
-              <Case
-                coche={balcon}
-                onChange={(v) => { setBalcon(v); if (!v) setInp(s => ({ ...s, extBalcon: "" })); }}
-              >
-                Balcon
-              </Case>
-            </Groupe>
-
-            {balcon && (
-              <Champ label="Surface du balcon" className="sm:max-w-[220px]">
-                <div className="relative">
-                  <input
-                    className="input pr-12" type="number" min="0" step="1" inputMode="numeric"
-                    value={inp.extBalcon ?? ""} onChange={set("extBalcon") as any}
-                    onFocus={e => e.target.select()} placeholder="6"
-                  />
-                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-luxe/70">m²</span>
+            <details className="group min-w-0 border-t border-black/10">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 pt-2 text-sm font-medium text-luxe">
+                Détails du bien (facultatif)
+                <span aria-hidden className="text-xl group-open:hidden">+</span>
+                <span aria-hidden className="hidden text-xl group-open:inline">−</span>
+              </summary>
+              <div className="grid gap-5 pt-4">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Champ label="Nombre de pièces">
+                    <input
+                      className="input" type="number" min="0" step="1" inputMode="numeric"
+                      value={inp.rooms} onChange={set("rooms") as any}
+                      onFocus={e => e.target.select()} placeholder="3"
+                    />
+                  </Champ>
+                  <Champ label="État général">
+                    <select className="input" value={inp.condition} onChange={set("condition") as any}>
+                      <option value="">Non précisé</option>
+                      {["Refait à neuf","Bon état","À rafraîchir","À rénover"].map(v=><option key={v} value={v}>{v}</option>)}
+                    </select>
+                  </Champ>
+                  <Champ label="Diagnostic énergétique" aide="Laissez « Inconnu » si le DPE n’est pas fait.">
+                    <select className="input" value={inp.dpe} onChange={set("dpe") as any}>
+                      {["A","B","C","D","E","F","G","Inconnu"].map(v=><option key={v} value={v}>{v === "Inconnu" ? "Inconnu" : `DPE ${v}`}</option>)}
+                    </select>
+                  </Champ>
                 </div>
-              </Champ>
-            )}
 
-            <Groupe titre="Confort et prestations">
-              <Case coche={!!inp.lumineux} onChange={coche("lumineux")}>Lumineux</Case>
-              <Case coche={!!inp.calme} onChange={coche("calme")}>Calme</Case>
-              <Case coche={!!inp.parquet} onChange={coche("parquet")}>Parquet</Case>
-              <Case coche={!!inp.dressing} onChange={coche("dressing")}>Dressing</Case>
-              <Case coche={!!inp.cuisineEquipee} onChange={coche("cuisineEquipee")}>Cuisine équipée</Case>
-              <Case coche={!!inp.cuisineRecente} onChange={coche("cuisineRecente")}>Cuisine récente</Case>
-            </Groupe>
+                {inp.type==="Appartement" && (
+                  <div className="grid gap-5 sm:grid-cols-2 sm:items-end">
+                    <Champ label="Étage">
+                      <input
+                        className="input" type="number" min="0" step="1" inputMode="numeric"
+                        value={inp.floor ?? ''} onChange={set("floor") as any}
+                        onFocus={e => e.target.select()} placeholder="3"
+                      />
+                    </Champ>
+                    <Case coche={!!inp.elevator} onChange={coche("elevator")}>Ascenseur dans l’immeuble</Case>
+                  </div>
+                )}
+                <Groupe titre="Espaces extérieurs">
+                  <Case coche={!!inp.extTerrasse} onChange={coche("extTerrasse")}>Terrasse</Case>
+                  <Case coche={!!inp.extJardin} onChange={coche("extJardin")}>Jardin</Case>
+                  <Case
+                    coche={balcon}
+                    onChange={(v) => { setBalcon(v); if (!v) setInp(s => ({ ...s, extBalcon: "" })); }}
+                  >
+                    Balcon
+                  </Case>
+                </Groupe>
 
-            <Groupe titre="Autres atouts">
-              <Case coche={!!inp.parking} onChange={coche("parking")}>Parking</Case>
-              {inp.type === "Maison" && (
-                <Case coche={!!inp.pool} onChange={coche("pool")}>Piscine</Case>
-              )}
-              {/* « Vue mer » n'a d'effet que sur la Côte d'Azur, et n'a aucun
-                  sens à Rouen : le choix n'apparaît que là où il compte. */}
-              {inp.sector === "cote-azur" && (
-                <Case coche={!!inp.seaView} onChange={coche("seaView")}>Vue mer</Case>
-              )}
-            </Groupe>
+                {balcon && (
+                  <Champ label="Surface du balcon" className="sm:max-w-[220px]">
+                    <div className="relative">
+                      <input
+                        className="input pr-12" type="number" min="0" step="1" inputMode="numeric"
+                        value={inp.extBalcon ?? ""} onChange={set("extBalcon") as any}
+                        onFocus={e => e.target.select()} placeholder="6"
+                      />
+                      <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-luxe/70">m²</span>
+                    </div>
+                  </Champ>
+                )}
+
+                <Groupe titre="Confort et prestations">
+                  <Case coche={!!inp.lumineux} onChange={coche("lumineux")}>Lumineux</Case>
+                  <Case coche={!!inp.calme} onChange={coche("calme")}>Calme</Case>
+                  <Case coche={!!inp.parquet} onChange={coche("parquet")}>Parquet</Case>
+                  <Case coche={!!inp.dressing} onChange={coche("dressing")}>Dressing</Case>
+                  <Case coche={!!inp.cuisineEquipee} onChange={coche("cuisineEquipee")}>Cuisine équipée</Case>
+                  <Case coche={!!inp.cuisineRecente} onChange={coche("cuisineRecente")}>Cuisine récente</Case>
+                </Groupe>
+
+                <Groupe titre="Autres atouts">
+                  <Case coche={!!inp.parking} onChange={coche("parking")}>Parking</Case>
+                  {inp.type === "Maison" && (
+                    <Case coche={!!inp.pool} onChange={coche("pool")}>Piscine</Case>
+                  )}
+                  {/* « Vue mer » n'a d'effet que sur la Côte d'Azur, et n'a aucun
+                      sens à Rouen : le choix n'apparaît que là où il compte. */}
+                  {inp.sector === "cote-azur" && (
+                    <Case coche={!!inp.seaView} onChange={coche("seaView")}>Vue mer</Case>
+                  )}
+                </Groupe>
+              </div>
+            </details>
           </div>
 
-          <div className="flex justify-end">
+          <div className="grid sm:flex sm:justify-end">
             <button type="button" className="btn btn-gold min-h-[46px] px-7" onClick={continuer}>
               Continuer
             </button>
@@ -409,47 +414,18 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
       {/* ══ ÉTAPE 2 — LE CONTACT ════════════════════════════════════════ */}
       {etape === 2 && (
         <>
-          {/* Récapitulatif : le visiteur se relit avant d'envoyer, sans avoir
-              à revenir en arrière. */}
-          <div className="card p-5 md:p-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-luxe/80">Le bien à estimer</div>
-              <button
-                type="button"
-                className="text-sm font-medium text-luxe underline underline-offset-2 hover:opacity-70"
-                disabled={sending}
-                onClick={revenirAuBien}
-              >
-                Modifier
-              </button>
-            </div>
-            <div className="mt-3 text-luxe">
-              <span className="luxe text-lg">
-                {inp.type}{inp.rooms ? ` · ${inp.rooms} pièces` : ""}{inp.surface ? ` · ${inp.surface} m²` : ""}
-              </span>
-              {inp.city && <div className="mt-1 text-sm text-luxe/70">{inp.city}</div>}
-              <div className="mt-1 text-sm text-luxe/70">
-                {inp.condition} · {inp.dpe === "Inconnu" ? "DPE inconnu" : `DPE ${inp.dpe}`}
+          <div className="card min-w-0 p-4 md:p-7 grid gap-4">
+            <div className="flex items-start gap-3 border-b border-black/10 pb-3">
+              <div className="min-w-0 flex-1 text-luxe">
+                <div className="font-medium">{inp.type} · {inp.surface} m²</div>
+                <div className="break-words text-sm text-luxe/80">{inp.city}</div>
+                <div className="text-sm text-luxe/70">
+                  {[inp.rooms ? `${inp.rooms} pièces` : '', inp.condition, inp.dpe !== 'Inconnu' ? `DPE ${inp.dpe}` : ''].filter(Boolean).join(' · ')}
+                </div>
               </div>
+              <button type="button" className="min-h-11 text-sm font-medium text-luxe underline underline-offset-2"
+                disabled={sending} onClick={revenirAuBien}>Modifier</button>
             </div>
-          </div>
-
-          <div className="card p-6 md:p-7 grid gap-5">
-            <div>
-              <div className="luxe text-xl text-luxe">Comment puis-je vous joindre ?</div>
-              <p className="mt-2 text-sm text-luxe/70 leading-relaxed">
-                Je vous rappelle sous 48 heures pour préparer la visite. Votre avis de valeur
-                vous est remis sous 24 heures maximum après la visite, gratuitement et sans engagement.
-              </p>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Champ label="Prénom">
-                <input className="input" autoComplete="given-name" value={firstName} onChange={e=>setFirstName(e.target.value)} />
-              </Champ>
-              <Champ label="Nom">
-                <input className="input" autoComplete="family-name" value={lastName} onChange={e=>setLastName(e.target.value)} />
-              </Champ>
               <Champ label="Téléphone">
                 <input
                   className="input" type="tel" inputMode="tel" autoComplete="tel"
@@ -459,15 +435,34 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
                 />
                 {champErreur("phone")}
               </Champ>
-              <Champ label="Email" aide="Facultatif — pour recevoir l’avis de valeur par écrit.">
-                <input {...attributsErreur('email')} className="input" type="email" autoComplete="email" value={email} onChange={e=>{ setEmail(e.target.value); setErreurs(x=>({...x, email:''})); }} />
-                {champErreur("email")}
-              </Champ>
-            </div>
 
+            <p className="text-sm text-luxe/80">
+              Je vous rappelle sous 48 heures pour fixer la visite. Vous recevez mon avis de valeur
+              sous 24 heures maximum après la visite, gratuitement et sans engagement.
+            </p>
+            <details ref={contactFacultatif} className="group border-y border-black/10">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-luxe">
+                Nom et email (facultatif)
+                <span aria-hidden className="text-xl group-open:hidden">+</span>
+                <span aria-hidden className="hidden text-xl group-open:inline">−</span>
+              </summary>
+                <div className="grid gap-4 pb-4 sm:grid-cols-2">
+                  <Champ label="Prénom">
+                    <input className="input" autoComplete="given-name" value={firstName} onChange={e=>setFirstName(e.target.value)} />
+                  </Champ>
+                  <Champ label="Nom">
+                    <input className="input" autoComplete="family-name" value={lastName} onChange={e=>setLastName(e.target.value)} />
+                  </Champ>
+                  <Champ className="sm:col-span-2" label="Email" aide="Facultatif — pour recevoir l’avis de valeur par écrit.">
+                    <input {...attributsErreur('email')} className="input" type="email" autoComplete="email" value={email} onChange={e=>{ setEmail(e.target.value); setErreurs(x=>({...x, email:''})); }} />
+                    {champErreur("email")}
+                  </Champ>
+                </div>
+
+            </details>
             {origine && (
               <label className="flex min-h-11 items-center gap-3 text-sm">
-                <input type="checkbox" className="h-4 w-4 accent-luxe" checked={partagerOrigine}
+                <input type="checkbox" className="h-4 w-4 flex-none accent-luxe" checked={partagerOrigine}
                   onChange={e => setPartagerOrigine(e.target.checked)} />
                 <span>Indiquer à Arthur comment je l’ai trouvé ({origine}). Facultatif.</span>
               </label>
@@ -490,11 +485,8 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
-              <button type="submit" className="btn btn-gold min-h-[46px] px-7" disabled={sending}>
+              <button type="submit" className="btn btn-gold min-h-[46px] w-full sm:w-auto !px-2 sm:!px-7" disabled={sending}>
                 {sending ? "Envoi…" : "Demander mon avis de valeur"}
-              </button>
-              <button type="button" className="text-sm text-luxe/80 hover:text-luxe" disabled={sending} onClick={revenirAuBien}>
-                Revenir au bien
               </button>
             </div>
 
