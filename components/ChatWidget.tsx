@@ -9,7 +9,7 @@ type ChatMessage = { role: "user" | "assistant"; content: string };
 const WELCOME_MESSAGE: ChatMessage = {
   role: "assistant",
   content:
-    "Bonjour, je suis l'assistant de Lemeille Patrimoine. Je peux répondre à vos questions sur nos biens et la défiscalisation (Malraux, Monument Historique, Déficit Foncier...). Comment puis-je vous aider ?",
+    "Bonjour, je suis l'assistant de Lemeille Patrimoine. Vous souhaitez vendre un bien, demander une estimation ou organiser une visite ?",
 };
 
 export default function ChatWidget() {
@@ -80,7 +80,7 @@ export default function ChatWidget() {
               className="absolute right-1 top-2 flex h-11 w-11 items-center justify-center">
               <X className="h-6 w-6" />
             </button>
-            <div className="luxe text-lg">Assistant Lemeille Patrimoine</div>
+            <div className="luxe text-lg !text-white">Assistant Lemeille Patrimoine</div>
             <div className="text-xs text-white/70">Réponse en quelques secondes</div>
           </div>
 

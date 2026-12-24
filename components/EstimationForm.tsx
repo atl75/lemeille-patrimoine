@@ -304,17 +304,17 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
             </fieldset>
 
             <Champ label="Surface habitable">
-                <div className="relative">
-                  <input
-                    className="input pr-12" type="number" min="0" step="1" inputMode="numeric"
-                    {...attributsErreur('surface', true)}
-                    value={inp.surface} onChange={set("surface") as any}
-                    onFocus={e => e.target.select()} placeholder="80"
-                  />
-                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-luxe/70">m²</span>
-                </div>
-                {champErreur("surface")}
-              </Champ>
+              <div className="relative">
+                <input
+                  className="input pr-12" type="number" min="0" step="1" inputMode="numeric"
+                  {...attributsErreur('surface', true)}
+                  value={inp.surface} onChange={set("surface") as any}
+                  onFocus={e => e.target.select()} placeholder="80"
+                />
+                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-luxe/70">m²</span>
+              </div>
+              {champErreur("surface")}
+            </Champ>
             <details className="group min-w-0 border-t border-black/10">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 pt-2 text-sm font-medium text-luxe">
                 Détails du bien (facultatif)
@@ -426,15 +426,15 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
               <button type="button" className="min-h-11 text-sm font-medium text-luxe underline underline-offset-2"
                 disabled={sending} onClick={revenirAuBien}>Modifier</button>
             </div>
-              <Champ label="Téléphone">
-                <input
-                  className="input" type="tel" inputMode="tel" autoComplete="tel"
-                  {...attributsErreur('phone', true)}
-                  value={phone} onChange={e=>{ setPhone(e.target.value); setErreurs(x=>({...x, phone:""})); }}
-                  placeholder="06 12 34 56 78"
-                />
-                {champErreur("phone")}
-              </Champ>
+            <Champ label="Téléphone">
+              <input
+                className="input" type="tel" inputMode="tel" autoComplete="tel"
+                {...attributsErreur('phone', true)}
+                value={phone} onChange={e=>{ setPhone(e.target.value); setErreurs(x=>({...x, phone:""})); }}
+                placeholder="06 12 34 56 78"
+              />
+              {champErreur("phone")}
+            </Champ>
 
             <p className="text-sm text-luxe/80">
               Je vous rappelle sous 48 heures pour fixer la visite. Vous recevez mon avis de valeur
@@ -446,18 +446,18 @@ export default function EstimationForm({ maison = false }: { maison?: boolean })
                 <span aria-hidden className="text-xl group-open:hidden">+</span>
                 <span aria-hidden className="hidden text-xl group-open:inline">−</span>
               </summary>
-                <div className="grid gap-4 pb-4 sm:grid-cols-2">
-                  <Champ label="Prénom">
-                    <input className="input" autoComplete="given-name" value={firstName} onChange={e=>setFirstName(e.target.value)} />
-                  </Champ>
-                  <Champ label="Nom">
-                    <input className="input" autoComplete="family-name" value={lastName} onChange={e=>setLastName(e.target.value)} />
-                  </Champ>
-                  <Champ className="sm:col-span-2" label="Email" aide="Facultatif — pour recevoir l’avis de valeur par écrit.">
-                    <input {...attributsErreur('email')} className="input" type="email" autoComplete="email" value={email} onChange={e=>{ setEmail(e.target.value); setErreurs(x=>({...x, email:''})); }} />
-                    {champErreur("email")}
-                  </Champ>
-                </div>
+              <div className="grid gap-4 pb-4 sm:grid-cols-2">
+                <Champ label="Prénom">
+                  <input className="input" autoComplete="given-name" value={firstName} onChange={e=>setFirstName(e.target.value)} />
+                </Champ>
+                <Champ label="Nom">
+                  <input className="input" autoComplete="family-name" value={lastName} onChange={e=>setLastName(e.target.value)} />
+                </Champ>
+                <Champ className="sm:col-span-2" label="Email" aide="Facultatif — pour recevoir l’avis de valeur par écrit.">
+                  <input {...attributsErreur('email')} className="input" type="email" autoComplete="email" value={email} onChange={e=>{ setEmail(e.target.value); setErreurs(x=>({...x, email:''})); }} />
+                  {champErreur("email")}
+                </Champ>
+              </div>
 
             </details>
             {origine && (

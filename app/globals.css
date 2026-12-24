@@ -93,6 +93,8 @@ body{ color:var(--ink); }
   #estimation > section.container > header h2 { font-size: 1.4rem; }
   #estimation > section.container > header .rule-gold { display: none; }
   #estimation > section.container > header p { margin-top: 8px; font-size: .9rem; line-height: 1.45; }
+  /* La liste ne doit pas recouvrir les champs suivants sur téléphone. */
+  #estimation-form [role="listbox"] { position: static; max-height: 9rem; }
   #estimation-form summary::-webkit-details-marker { display: none; }
 }
 .consent-choice { flex: 1; min-width: 110px; min-height: 44px; padding: 10px 16px; border: 1px solid #1F3B2C; border-radius: 4px; background: #fff; color: #1F3B2C; font-weight: 600; }
