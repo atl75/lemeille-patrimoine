@@ -13,6 +13,7 @@ export default function Hero({
   secondary,
   image,
   compact = false,
+  ombreRenforcee = false,
 }: {
   title: string;
   subtitle?: React.ReactNode;
@@ -20,6 +21,7 @@ export default function Hero({
   secondary?: Btn;
   image?: string;
   compact?: boolean;
+  ombreRenforcee?: boolean;
 }) {
   // Certaines cibles (routes /api, liens externes, ouverture nouvel onglet) ne
   // sont pas des pages Next : un <Link> déclencherait un prefetch RSC inutile —
@@ -65,7 +67,7 @@ export default function Hero({
           sizes="(max-width: 768px) 100vw, 600px"
           className="object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#12241b]/90 via-[#1F3B2C]/65 to-[#1F3B2C]/30" />
+        <div className={`absolute inset-0 bg-gradient-to-r from-[#12241b]/90 ${ombreRenforcee ? 'via-[#12241b]/75 to-[#12241b]/60' : 'via-[#1F3B2C]/65 to-[#1F3B2C]/30'}`} />
         <div className="container relative w-full py-12">
           <h1 className="text-4xl md:text-5xl luxe text-cream leading-tight">{title}</h1>
           <div className="mt-4 h-px w-14 bg-gold/70" />

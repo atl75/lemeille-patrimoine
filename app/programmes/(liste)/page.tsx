@@ -1,3 +1,4 @@
+import AncreProgramme from "./AncreProgramme";
 import { contactProgramme } from "@/lib/programContact";
 import { INGENIERIE } from "@/lib/rubriques";
 import Link from "next/link";
@@ -59,7 +60,9 @@ export default async function Page(){
   const items = await getPrograms();
   return (
     <main>
+      <AncreProgramme />
       <Hero
+        ombreRenforcee
         title={INGENIERIE}
         subtitle="Pour votre investissement dans l’ancien, je vous aide à comparer les programmes de restauration et à étudier les dispositifs fiscaux adaptés à votre situation."
         primary={{ label: "Étudier mon projet", href: contactProgramme("") }}
