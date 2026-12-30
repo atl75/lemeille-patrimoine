@@ -52,7 +52,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string;
   const livraison = p.livraison || calendrier.find((e: any) => /livraison/i.test(e.etape || ""))?.date || "Nous consulter";
   const dpeCible = lot.dpeCible || p.dpe?.classEnergy;
   const fiscalite = lot.dispositif || dispositifs.map(d => d.nom).join(" / ");
-  const contactHref = contactProgramme(p.id, lot.numero ?? numero);
+  const contactHref = contactProgramme(p.slug || p.id, lot.numero ?? numero);
 
   const progDocs: any[] = (Array.isArray(p.documents) ? p.documents : []).filter((d: any) => d && d.url);
   const lotDocs: any[] = (Array.isArray(lot.documents) ? lot.documents : []).filter((d: any) => d && d.url);
@@ -67,9 +67,9 @@ export default async function Page({ params }: { params: Promise<{ slug: string;
         { label: `Lot ${lot.numero ?? numero}` },
       ]} />
 
-      <div className="mt-6 grid lg:grid-cols-2 gap-8">
+      <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Visuels */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {lot.image ? (
             <figure>
               <div className="relative w-full aspect-[3/2] rounded-2xl overflow-hidden">
@@ -102,7 +102,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string;
         </div>
 
         {/* Informations */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="luxe text-3xl md:text-4xl text-luxe">
@@ -122,7 +122,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string;
               <div className="flex justify-between gap-3"><span className="text-luxe/70">Surface après travaux</span><span className="font-medium">{lot.surfaceApresTravaux ? `${Number(lot.surfaceApresTravaux).toLocaleString("fr-FR")} m²` : "—"}</span></div>
               <div className="flex justify-between gap-3"><span className="text-luxe/70">Prix travaux</span><span className="font-medium">{eur(lot.prixTravaux)}</span></div>
               <div className="flex justify-between gap-3"><span className="text-luxe/70">DPE cible</span><span className="font-medium">{dpeCible ? `Classe ${String(dpeCible).toUpperCase()}` : "—"}</span></div>
-              <div className="flex justify-between gap-3 sm:border-l sm:pl-6 border-black/5"><span className="text-luxe/70">Prix total</span><span className="font-semibold text-[#B89C6D]">{lotTotal(lot)}</span></div>
+              <div className="flex justify-between gap-3 sm:border-l sm:pl-6 border-black/5"><span className="text-luxe/70">Prix total</span><span className="font-semibold text-[#765b30]">{lotTotal(lot)}</span></div>
             </div>
           </div>
 
@@ -151,7 +151,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string;
       {allDocs.length > 0 && (
         <section className="mt-12">
           <h2 className="luxe text-2xl text-luxe mb-4">Documents à télécharger</h2>
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {allDocs.map((d: any, i: number) => (
               <DocumentLink key={i} name={d.name} subtitle={d.subtitle} url={d.url} />
             ))}

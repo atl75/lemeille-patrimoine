@@ -45,7 +45,7 @@ export default function Page() {
         subtitle={<span>Estimez votre capacité d&apos;emprunt en quelques secondes, avant de visiter.</span>}
         primary={{ label: "Calculer mon budget", href: "#simulateur" }}
         secondary={{ label: "Voir nos biens", href: "/immobilier" }}
-        image="/hero-normandie.jpg"
+        compact
       />
 
       <section className="container py-6">

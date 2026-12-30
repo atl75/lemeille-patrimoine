@@ -118,9 +118,9 @@ export default async function Page(props: BienProps){
       <h2 className="luxe text-2xl mb-3">Caractéristiques</h2>
       <ul className="grid sm:grid-cols-2 gap-2 text-sm">
         <li><strong>Prix</strong> : {p.priceOnRequest ? 'Nous consulter' : (p.price ? Number(p.price).toLocaleString('fr-FR')+' €' : '—')}</li>
-        <li><strong>Surface</strong> : {p.surface ?? '—'} m²</li>
+        <li><strong>Surface</strong> : {surfaceFr(p.surface)}</li>
         <li><strong>Pièces</strong> : {p.rooms ?? '—'}</li>
-        {p.type === 'MAISON' && p.landSize ? <li><strong>Terrain</strong> : {p.landSize} m²</li> : null}
+        {p.type === 'MAISON' && p.landSize ? <li><strong>Terrain</strong> : {surfaceFr(p.landSize)}</li> : null}
         {p.annexSurface && <li><strong>Surface hors Carrez</strong> : {p.annexSurface} m²</li>}
         {p.propertyTaxAmount ? <li><strong>Taxe foncière</strong> : {Number(p.propertyTaxAmount).toLocaleString('fr-FR')} €/an</li> : null}
         {p.coproChargesMonthly ? <li><strong>Charges de copropriété</strong> : {Number(p.coproChargesMonthly).toLocaleString('fr-FR')} €/mois</li> : null}
@@ -142,11 +142,17 @@ export default async function Page(props: BienProps){
       <PropertySeoJsonLd property={p} />
       <Hero
         title={p.title || `${propertyTypology(p)}${p.city ? ` · ${p.city}` : ''}`}
+        ombreRenforcee
         subtitle={<span>
           {contact.statut && (
             <span className="mr-2 inline-block rounded-full bg-luxe px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white align-middle">{contact.statut}</span>
           )}
           {propertyTypology(p)}{p.surface ? ` · ${surfaceFr(p.surface)}` : ''}{p.city ? ` · ${p.city}` : ''}{p.region ? ` · ${String(p.region).replaceAll('_', ' ')}` : ''}
+          {!contact.statut && (p.priceOnRequest || Number(p.price) > 0) && (
+            <strong className="mt-2 block text-2xl" data-testid="prix-entete">
+              {p.priceOnRequest ? 'Prix sur demande' : Number(p.price).toLocaleString('fr-FR') + ' €'}
+            </strong>
+          )}
         </span>}
         primary={contact}
         secondary={{label:"Consulter la fiche PDF", href:`/api/properties/${referenceBienCourte(p.id)}/pdf`, blank:true}}

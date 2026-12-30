@@ -55,18 +55,22 @@ export default function DocumentLink({ name, subtitle, url }: { name: string; su
   };
 
   return (
-    <div className="card p-4 flex items-center gap-3">
-      <FileText className="w-5 h-5 text-gold shrink-0" />
-      <button onClick={view} className="flex-1 min-w-0 text-left" title="Consulter dans un nouvel onglet">
-        <div className="font-medium text-luxe truncate group-hover:underline">{name || "Document"}</div>
-        {subtitle && <div className="text-xs text-luxe/70 truncate">{subtitle}</div>}
-      </button>
-      <button onClick={view} className="inline-flex items-center gap-1 text-sm font-medium text-[#B89C6D] hover:underline whitespace-nowrap">
-        <Eye className="w-4 h-4" /> Consulter
-      </button>
-      <button onClick={download} title="Télécharger" aria-label="Télécharger" className="text-luxe/70 hover:text-luxe">
-        <Download className="w-4 h-4" />
-      </button>
+    <div data-document className="card min-w-0 max-w-full !p-4">
+      <div className="flex items-start gap-3">
+        <FileText className="mt-0.5 h-5 w-5 shrink-0 text-[#765b30]" aria-hidden />
+        <div className="min-w-0 [overflow-wrap:anywhere]">
+          <p className="font-medium text-luxe">{name || "Document"}</p>
+          {subtitle && <p className="mt-1 text-xs text-luxe/80">{subtitle}</p>}
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-4 border-t border-gold/30 pt-1 text-sm font-medium">
+        <button type="button" onClick={view} aria-label={`Consulter ${name || "le document"} dans un nouvel onglet`} className="inline-flex min-h-11 items-center gap-1.5 text-[#765b30] hover:underline">
+          <Eye className="w-4 h-4" aria-hidden /> Consulter
+        </button>
+        <button type="button" onClick={download} aria-label={`Télécharger ${name || "le document"}`} className="inline-flex min-h-11 items-center gap-1.5 text-luxe hover:underline">
+          <Download className="w-4 h-4" aria-hidden /> Télécharger
+        </button>
+      </div>
     </div>
   );
 }

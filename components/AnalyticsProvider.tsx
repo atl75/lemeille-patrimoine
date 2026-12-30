@@ -75,12 +75,11 @@ export function AnalyticsProvider({ children, measurementId }: { children: React
 
   const notice = noticeVisible && (
     <section aria-labelledby="audience-title" className="consent-notice">
-      <h2 id="audience-title" className="max-md:sr-only luxe text-xl mb-2">Votre choix pour la mesure d’audience</h2>
-      <p className="text-sm md:hidden">
+      <h2 id="audience-title" className="sr-only">Votre choix pour la mesure d’audience</h2>
+      <p className="text-sm">
         Autorisez-vous Google Analytics à mesurer les visites et les demandes de contact ?{" "}
         <button type="button" className="underline" onClick={() => setPreferences(true)}>En savoir plus</button>
       </p>
-      <div className="hidden md:block">{explanation}</div>
       {actions}
     </section>
   );

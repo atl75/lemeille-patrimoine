@@ -1,3 +1,5 @@
+import { bilanPublic, venteConclue } from '@/lib/vitrine';
+import { propertyInCatalog } from '@/lib/propertyVisibility';
 import Hero from "@/components/Hero";
 import { propertyTypology } from "@/lib/propertyLabel";
 import Breadcrumb from "@/components/Breadcrumb";
@@ -50,7 +52,7 @@ const PARTNER_ROLES = [
 export default async function Page() {
   const [all, reviews] = await Promise.all([getProperties(), getReviews()]);
   const refs = all
-    .filter((p: any) => p && p.visible !== false && (p.sold || p.status === "SOLD" || p.status === "UNDER_OFFER"))
+    .filter((p: any) => propertyInCatalog(p) && (venteConclue(p) || p.status === 'UNDER_OFFER'))
     .sort((a: any, b: any) => {
       // sous compromis d'abord, puis par date de vente décroissante
       const rank = (p: any) => (p.status === "UNDER_OFFER" ? 0 : 1);
@@ -59,14 +61,15 @@ export default async function Page() {
       return String(b.soldDate || "").localeCompare(String(a.soldDate || ""));
     });
 
+  const { vendus, compromis } = bilanPublic(refs);
   return (
     <main>
       <Hero
         title="Nos références"
-        subtitle="Nos dernières ventes — le reflet de notre savoir-faire et de la confiance de nos clients."
-        primary={{ label: "Confier mon projet", href: "/contact" }}
+        subtitle="Découvrez les biens vendus et les dossiers sous compromis."
+        primary={{ label: "Faire estimer mon bien", href: "/immobilier/estimation#estimation" }}
         secondary={{ label: "Nos biens en vente", href: "/immobilier" }}
-        image="/hero-normandie.jpg"
+        compact
       />
       <section className="container py-6">
         <Breadcrumb items={[{ label: "Accueil", href: "/" }, { label: "Références" }]} />
@@ -74,20 +77,18 @@ export default async function Page() {
 
       {refs.length > 0 && (
         <section className="container pb-6">
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <div className="card p-6 text-center">
-              <div className="luxe text-4xl text-[#1F3B2C]">{refs.length}</div>
-              <div className="text-sm opacity-70 mt-1">ventes présentées ci-dessous</div>
-            </div>
-            {/* « Régions couvertes » retiré : le site est positionné sur Rouen. */}
-            <div className="card p-6 text-center">
-              <div className="luxe text-4xl text-[#1F3B2C]">3 j</div>
-              <div className="text-sm opacity-70 mt-1">pour un avis de valeur</div>
-            </div>
-            <div className="card p-6 text-center col-span-2 md:col-span-1">
-              <div className="luxe text-4xl text-[#1F3B2C]">48h</div>
-              <div className="text-sm opacity-70 mt-1">délai de réponse</div>
-            </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              [vendus, vendus === 1 ? 'bien vendu' : 'biens vendus'],
+              [compromis, 'sous compromis'],
+              ['24 h', 'maximum après la visite pour l’avis de valeur'],
+              ['48 h', 'pour vous rappeler'],
+            ].map(([valeur, sens]) => (
+              <div key={sens} className="card text-center !p-4">
+                <div className="luxe text-3xl">{valeur}</div>
+                <div className="text-sm text-luxe/80 mt-1">{sens}</div>
+              </div>
+            ))}
           </div>
         </section>
       )}
@@ -107,7 +108,7 @@ export default async function Page() {
           </div>
         ) : (
           <>
-            <h2 className="luxe text-2xl mb-4">Nos dernières ventes</h2>
+            <h2 className="luxe text-2xl mb-4">Biens vendus et sous compromis</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {refs.map((p: any) => {
                 const img = Array.isArray(p.images) && p.images.length ? p.images[0] : "/logo.svg";
@@ -134,7 +135,7 @@ export default async function Page() {
                       <div className="text-sm opacity-70 mt-1">
                         {p.type === "IMMEUBLE" ? "Immeuble" : p.type === "MAISON" ? "Maison" : "Appartement"}
                         {p.surface ? ` · ${surfaceFr(p.surface)}` : ""}
-                        {p.rooms ? ` · ${p.rooms} pièces` : ""}
+                        {p.rooms ? ` · ${p.rooms} pièce${p.rooms > 1 ? "s" : ""}` : ""}
                       </div>
                     </div>
                   </div>

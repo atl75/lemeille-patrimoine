@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Hero from "@/components/Hero";
+import { bilanPublic, libelleVentes } from "@/lib/vitrine";
 import Breadcrumb from "@/components/Breadcrumb";
 import Img from "@/components/Img";
 import FilterBar from "@/components/FilterBar";
@@ -223,6 +223,7 @@ export default async function Page({ searchParams }: {
   // régions dans une section séparée. Sans cela, un appartement parisien ou
   // cannois pouvait ouvrir une page dont le H1 annonce Rouen.
   const estNormand = (p: any) => String(p.region || '').toUpperCase() === 'NORMANDIE';
+  const { vendus, compromis } = bilanPublic(items);
   const normands = principaux.filter(estNormand);
   const ailleurs = principaux.filter((p: any) => !estNormand(p));
 
@@ -231,7 +232,7 @@ export default async function Page({ searchParams }: {
     if (isSoldView) {
       const isUnderOffer = p.status === 'UNDER_OFFER';
       const badgeColor = isUnderOffer ? 'bg-orange-500' : 'bg-red-600';
-      const badgeText = isUnderOffer ? 'SOUS PROMESSE' : 'VENDU';
+      const badgeText = isUnderOffer ? 'SOUS COMPROMIS' : 'VENDU';
       return (
         <div key={p.id} className="card p-0 relative" data-testid={`card-property-${p.id}`}>
           <div className={`absolute top-4 right-4 ${badgeColor} text-white px-4 py-2 rounded-lg font-semibold text-sm shadow-lg z-10`}>
@@ -252,7 +253,7 @@ export default async function Page({ searchParams }: {
               {p.title}
               {p.landSize && (p.type || 'APPARTEMENT') === 'MAISON' && <span> · Terrain : {p.landSize} m²</span>}
             </div>
-            <div className="mt-2 font-semibold text-[#B89C6D]">Nous consulter</div>
+            <div className="mt-2 font-semibold text-[#765b30]">Nous consulter</div>
             {p.dpe && <div className="mt-2 text-xs opacity-70">DPE : {p.dpe.classEnergy} · GES : {p.dpe.classGES}</div>}
           </div>
         </div>
@@ -270,25 +271,13 @@ export default async function Page({ searchParams }: {
 
   return (
     <main>
-      <Hero
-        title={isSoldView ? "Biens vendus" : "Nos biens"}
-        subtitle={isSoldView 
-          ? "Nos dernières ventes — référence de marché et savoir-faire." 
-          : sector ? "Filtré par secteur" : "Maisons et appartements de caractère à Rouen, sur le Plateau Nord et dans la métropole."}
-        primary={{ label: sector ? "Réinitialiser le filtre" : "Nous contacter", href: sector ? "/immobilier" : "/contact" }}
-        image="/hero-normandie.jpg"
-      />
-
-      <section className="container py-6">
+      <section className="container pt-4 pb-5">
         <Breadcrumb items={[{label:"Accueil", href:"/"},{label:"Immobilier"}]} />
-
-        {/* Bandeau estimation */}
-        <div className="card p-4 flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <div className="luxe text-lg">Vous vendez ? Demandez votre estimation gratuite</div>
-            <div className="text-sm opacity-80">Arthur Lemeille vous rappelle sous 48 heures. Votre avis de valeur est remis sous 24 heures maximum après la visite.</div>
-          </div>
-          <Link className="btn btn-gold" href="/immobilier/estimation" data-testid="link-estimation">Estimer mon bien</Link>
+        <div className="my-4 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="luxe text-3xl md:text-4xl">{isSoldView ? "Ventes et compromis" : "Nos biens"}</h1>
+          <Link className="inline-flex items-center min-h-11 text-sm underline underline-offset-4" href={sector ? "/immobilier" : "/contact?topic=Acheter#form"}>
+            {sector ? "Réinitialiser le filtre" : "Me décrire votre recherche"}
+          </Link>
         </div>
 
         {/* Bouton basculer entre biens en vente et vendus */}
@@ -310,7 +299,7 @@ export default async function Page({ searchParams }: {
         {/* Compteur pour les biens vendus */}
         {isSoldView && (
           <div className="mb-6 text-lg font-medium text-gray-700">
-            {items.length} bien{items.length>1?"s":""} vendu{items.length>1?"s":""}
+            {libelleVentes(vendus)} · {compromis} sous compromis
           </div>
         )}
       </section>
@@ -320,7 +309,7 @@ export default async function Page({ searchParams }: {
           <div className="grid md:grid-cols-2 gap-6">
             {items.map(renderItem)}
             {!items.length && (
-              <div className="opacity-70">Aucun bien vendu ne correspond à ces filtres.</div>
+              <div className="opacity-70">Aucune référence ne correspond à ces filtres.</div>
             )}
           </div>
         </section>
@@ -346,7 +335,7 @@ export default async function Page({ searchParams }: {
           {ailleurs.length > 0 && (
             <section className="container pb-12">
               <div className="border-t border-gold/20 pt-8">
-                <h2 className="luxe text-2xl md:text-3xl text-luxe">Paris et Côte d&apos;Azur</h2>
+                <h2 className="luxe text-2xl md:text-3xl text-luxe">Autres régions</h2>
                 <p className="mt-1 text-sm text-luxe/70 max-w-2xl">
                   Des biens suivis hors de Normandie, pour les clients du cabinet qui investissent
                   ou s&apos;installent ailleurs.
@@ -376,6 +365,23 @@ export default async function Page({ searchParams }: {
 
       <section className="container pb-14">
         <AlerteBiens />
+        <details className="mt-6 mb-8 border-y border-gold/40 py-4">
+          <summary className="cursor-pointer luxe text-xl">Comment je vous accompagne pour acheter</summary>
+          <ol className="mt-4 grid gap-4 text-sm leading-relaxed md:grid-cols-4">
+            <li><strong>1. Votre projet</strong><br />Nous précisons vos critères, votre budget et vos contraintes de déplacement.</li>
+            <li><strong>2. Les visites</strong><br />Je sélectionne les biens et prépare chaque visite en fonction de vos priorités.</li>
+            <li><strong>3. L’offre</strong><br />Je vous aide à examiner le dossier et à formuler votre offre.</li>
+            <li><strong>4. La signature</strong><br />Je coordonne les échanges avec les notaires jusqu’à la signature.</li>
+          </ol>
+        </details>
+        {/* Bandeau estimation */}
+        <div className="card p-4 flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <div className="luxe text-lg">Vous vendez ? Demandez votre estimation gratuite</div>
+            <div className="text-sm opacity-80">Arthur Lemeille vous rappelle sous 48 heures. Votre avis de valeur est remis sous 24 heures maximum après la visite.</div>
+          </div>
+          <Link className="btn btn-gold" href="/immobilier/estimation#estimation" data-testid="link-estimation">Estimer mon bien</Link>
+        </div>
       </section>
     </main>
   );

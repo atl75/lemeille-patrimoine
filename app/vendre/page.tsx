@@ -1,10 +1,12 @@
+import { bilanPublic, libelleVentes } from '@/lib/vitrine';
+import ReportageVendeur from '@/components/ReportageVendeur';
 import Link from "next/link";
 import JsonLd from '@/components/JsonLd';
 import AccueilVendeur from "@/components/AccueilVendeur";
 import Breadcrumb from "@/components/Breadcrumb";
 import Section from "@/components/Section";
 import EstimationForm from "@/components/EstimationFormLazy";
-import { getPropertyCards, maisonVendueMontSaintAignan } from "@/lib/propertiesData";
+import { vitrineVendeur, maisonVendueMontSaintAignan } from "@/lib/propertiesData";
 import type { Metadata } from "next";
 import { OG_IMAGE } from '@/lib/ogImage';
 
@@ -29,24 +31,24 @@ export const dynamic = "force-dynamic";
 const ETAPES: [string, string][] = [
   ["1. Estimation", "Visite du bien, analyse des ventes réelles du quartier et remise d'un avis de valeur argumenté sous 24 heures maximum après la visite."],
   ["2. Mise en valeur", "Reportage photo soigné, description travaillée, plans et diagnostics réunis avant la mise en ligne."],
-  ["3. Diffusion ciblée", "Publication sur les grands portails, notre site et notre fichier d'acquéreurs qualifiés — ou en off-market si vous préférez la discrétion."],
+  ["3. Diffusion ciblée", "Publication sur les grands portails, mon site et mon fichier d'acquéreurs qualifiés — ou en off-market si vous préférez la discrétion."],
   ["4. Visites & retours", "Visites accompagnées, filtrage des candidats et compte rendu après chaque visite."],
   ["5. Négociation", "Analyse des offres, vérification de la solvabilité et du financement, défense de votre prix."],
   ["6. Jusqu'à la signature", "Constitution du dossier notaire, suivi du compromis et de l'acte authentique, sans que vous ayez à relancer."],
 ];
 
 const FAQ: [string, string][] = [
-  ["Combien coûte l'estimation ?", "Rien. L'estimation et l'avis de valeur sont gratuits et sans engagement, que vous vendiez avec nous ou non."],
-  ["En combien de temps ai-je mon avis de valeur ?", "Sous 24 heures maximum après la visite du bien. Le formulaire prépare notre échange : je vous rappelle pour organiser la visite. Aucun prix automatique n'est affiché en ligne."],
-  ["Quels sont vos honoraires ?", "Ils sont dégressifs selon le prix du bien et annoncés à l'avance, par écrit, dans le mandat. Notre barème est public sur le site."],
-  ["Puis-je vendre sans que l'annonce soit publiée ?", "Oui. Nous pratiquons la vente off-market : le bien n'est présenté qu'à notre fichier d'acquéreurs, en toute confidentialité."],
+  ["Combien coûte l'estimation ?", "Rien. L'estimation et l'avis de valeur sont gratuits et sans engagement, que vous vendiez avec moi ou non."],
+  ["En combien de temps ai-je mon avis de valeur ?", "Sous 24 heures maximum après la visite du bien. Le formulaire prépare le rendez-vous : je vous rappelle pour organiser la visite. Aucun prix automatique n'est affiché en ligne."],
+  ["Quels sont vos honoraires ?", "Ils sont dégressifs selon le prix du bien et annoncés à l'avance, par écrit, dans le mandat. Le barème est public sur le site."],
+  ["Puis-je vendre sans que l'annonce soit publiée ?", "Oui. Je présente alors votre bien en toute confidentialité à des acquéreurs ciblés."],
   ["Sur quel secteur intervenez-vous ?", "Rouen et sa métropole : Rouen centre et rive gauche, Mont-Saint-Aignan, Bois-Guillaume, Bihorel, Isneauville, Le Mesnil-Esnard, Franqueville-Saint-Pierre et les communes voisines."],
 ];
 
 export default async function Page() {
-  const cartes = await getPropertyCards().catch(() => []);
+  const { cartes, reportage } = await vitrineVendeur().catch(() => ({ cartes: [], reportage: null }));
   const exemple = maisonVendueMontSaintAignan(cartes);
-  const soldCount = cartes.filter(p => p.status === "SOLD" || (p.sold && !p.status)).length;
+  const { vendus, compromis } = bilanPublic(cartes);
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -63,10 +65,12 @@ export default async function Page() {
 
       <AccueilVendeur title="Vendre votre bien à Rouen" surfaceVendue={exemple?.surface} />
 
+      <ReportageVendeur photos={reportage} />
+
       <section className="border-y border-black/5 bg-white/70">
         <div className="container py-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
           {[
-            [`${soldCount > 50 ? soldCount : "50+"} ventes réalisées`, "Rouen & Plateau Nord"],
+            vendus + compromis ? [libelleVentes(vendus), `${compromis} sous compromis`] : ["Visite à domicile", "Rouen et Plateau Nord"],
             ["Avis de valeur sous 24 heures maximum après la visite", "Gratuit et sans engagement"],
             ["Honoraires transparents", "Barème public, annoncés par écrit"],
             ["Interlocuteur unique", "Réponse sous 48h"],
@@ -83,76 +87,12 @@ export default async function Page() {
         <Breadcrumb items={[{ label: "Accueil", href: "/" }, { label: "Vendre à Rouen" }]} />
       </section>
 
-      <Section
-        title="Pourquoi me confier la vente de votre bien"
-        subtitle="Une agence rouennaise, un seul interlocuteur, une méthode claire du premier rendez-vous à l'acte authentique."
-      >
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            ["Le juste prix, pas le prix flatteur", "Un bien surévalué se vend mal et se déprécie. Notre avis de valeur s'appuie sur les ventes réellement signées dans votre quartier, pas sur les prix affichés."],
-            ["Connaissance fine du Plateau Nord", "Bois-Guillaume, Mont-Saint-Aignan, Bihorel, Isneauville : les écarts de prix se jouent parfois d'une rue à l'autre. Nous connaissons ces micro-secteurs."],
-            ["Des acquéreurs déjà qualifiés", "Nous présentons votre bien à un fichier d'acheteurs suivis, dont le budget et le financement sont vérifiés avant la visite."],
-            ["Discrétion possible", "Vente off-market : votre bien n'est jamais publié, seuls des acquéreurs ciblés le découvrent."],
-            ["Un dossier complet dès le départ", "Diagnostics, plans, règlement de copropriété, PV d'assemblée : réunis en amont pour éviter les surprises et accélérer le compromis."],
-            ["Photographie professionnelle incluse", "Boîtier hybride, objectif ultra grand-angle et prises de vue par drone — pas un smartphone. C'est ce qui déclenche les visites."],
-            ["Suivi jusqu'à la signature", "Compte rendu après chaque visite, coordination avec les notaires et suivi du financement de l'acquéreur."],
-          ].map(([t, d], i) => (
-            <div key={i} className="card p-6">
-              <div className="luxe text-xl mb-2">{t}</div>
-              <p className="opacity-80 text-sm leading-relaxed">{d}</p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-
-      {/* Photographie — différenciateur concret */}
-      <Section
-        title="La photo n'est pas un détail : c'est le premier filtre"
-        subtitle="Un acquéreur décide en quelques secondes, sur des images, s'il visite ou non votre bien."
-      >
-        <div className="grid md:grid-cols-2 gap-8 items-start">
-          <div>
-            <p className="opacity-85 leading-relaxed mb-4">
-              La quasi-totalité des acheteurs découvre un bien sur un écran avant de le voir en vrai. À ce
-              stade, ils n&apos;évaluent pas votre maison : ils évaluent <em>ses photos</em>. Un intérieur mal
-              cadré, une pièce qui paraît étroite, une lumière jaune ou un ciel brûlé, et le bien est écarté —
-              sans qu&apos;on sache jamais qu&apos;il l&apos;a été.
-            </p>
-            <p className="opacity-85 leading-relaxed mb-4">
-              C&apos;est pourquoi nous photographions avec du matériel professionnel plutôt qu&apos;avec un
-              téléphone. Trois différences concrètes :
-            </p>
-            <ul className="space-y-3 text-sm">
-              <li className="flex gap-2">
-                <span className="text-[#B89C6D] mt-0.5">✓</span>
-                <span><strong>Les pièces paraissent à leur vraie taille.</strong> Un objectif ultra grand-angle
-                embrasse une chambre entière depuis l&apos;encoignure, là où un téléphone oblige à reculer contre
-                un mur et déforme les perspectives.</span>
-              </li>
-              <li className="flex gap-2">
-                <span className="text-[#B89C6D] mt-0.5">✓</span>
-                <span><strong>La lumière est fidèle, grâce au bracketing.</strong> Chaque cadrage est
-                photographié en trois expositions — une standard, une sous-exposée pour préserver la lumière
-                des fenêtres, une surexposée pour révéler les zones d&apos;ombre — puis fusionnées en une
-                seule image. Résultat : on voit à la fois l&apos;intérieur <em>et</em> le paysage au dehors,
-                au lieu d&apos;un mur noir ou d&apos;une vitre blanche. C&apos;est précisément ce
-                qu&apos;un téléphone ne sait pas faire dans une pièce à fort contre-jour.</span>
-              </li>
-              <li className="flex gap-2">
-                <span className="text-[#B89C6D] mt-0.5">✓</span>
-                <span><strong>Le bien est situé dans son environnement.</strong> Les prises de vue aériennes
-                montrent le terrain, l&apos;exposition, le calme et les alentours — ce qu&apos;aucune photo au sol
-                ne peut restituer.</span>
-              </li>
-            </ul>
-            <p className="opacity-85 leading-relaxed mt-4">
-              Ce travail est inclus dans notre mandat, sans supplément.
-            </p>
-          </div>
-
+      <section className="container pb-6">
+        {!reportage && (
+          <p className="mb-4 text-luxe">Je réalise le reportage avec du matériel professionnel et je travaille la lumière de chaque image. Des prises de vue au drone complètent la présentation lorsque le lieu s’y prête.</p>
+        )}
           <details className="card p-6" data-photo-method>
-            <summary className="luxe text-xl cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-luxe">Notre matériel et notre méthode</summary>
+            <summary className="luxe text-xl cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-luxe">Mon matériel et ma méthode</summary>
             <div className="mt-4">
             <p className="text-xs opacity-70 mb-4">Le matériel ne suffit pas : c&apos;est la technique de prise de vue qui fait la différence.</p>
             <ul className="space-y-4 text-sm">
@@ -171,11 +111,24 @@ export default async function Page() {
               ))}
             </ul>
             <p className="text-xs opacity-75 mt-5">
-              Nous retouchons la lumière et les perspectives, jamais la réalité du bien : une photo qui promet
-              ce que la visite ne tient produit des visites inutiles et des acquéreurs déçus.
+              Je corrige la lumière et les perspectives en veillant à rester fidèle à ce que les visiteurs découvriront sur place.
             </p>
             </div>
           </details>
+      </section>
+
+      <Section title="Comment je prépare chaque visite">
+        <div className="grid md:grid-cols-3 gap-5">
+          {[
+            ["L’estimation sur place", "Je compare les ventes signées dans votre quartier et j’examine votre bien, son état, sa lumière et son environnement."],
+            ["Le premier appel", "Je demande à chaque acquéreur pourquoi il achète, ce qui compte pour lui et où il en est avec sa banque ou son courtier."],
+            ["La visite et la suite", "Je présente les pièces qui correspondent à son projet, puis je vous fais un retour. Dès l’accord trouvé, je contacte les notaires."],
+          ].map(([titre, explication]) => (
+            <div className="card" key={titre}>
+              <h3 className="luxe text-xl">{titre}</h3>
+              <p className="mt-2 text-sm leading-relaxed">{explication}</p>
+            </div>
+          ))}
         </div>
       </Section>
 
@@ -215,8 +168,8 @@ export default async function Page() {
         {/* Ces deux pages n'étaient liées depuis aucun contenu : elles répondent
             pourtant aux questions que se pose un vendeur juste ici. */}
         <p className="mt-8 text-center text-sm text-luxe/70">
-          D&apos;autres questions ? Consultez notre <Link href="/faq" className="underline hover:text-[#B89C6D]">foire aux questions</Link>{" "}
-          ou notre <Link href="/bareme-honoraires" className="underline hover:text-[#B89C6D]">barème d&apos;honoraires</Link>.
+          D&apos;autres questions ? Consultez la <Link href="/faq" className="underline hover:text-[#B89C6D]">foire aux questions</Link>{" "}
+          ou le <Link href="/bareme-honoraires" className="underline hover:text-[#B89C6D]">barème d&apos;honoraires</Link>.
         </p>
         <div className="mt-6 text-center">
           <a href="#estimation" className="btn btn-gold">Demander une visite d’estimation</a>

@@ -22,10 +22,11 @@ export default function SoldToggle() {
   };
 
   return (
-    <div className="flex gap-3 mb-4">
+    <div className="flex flex-wrap gap-2 mb-4">
       <button
+        aria-pressed={!isSoldView}
         onClick={() => toggleView(false)}
-        className={`btn ${
+        className={`btn !px-3 !text-sm ${
           !isSoldView
             ? "btn-gold"
             : "bg-white border-2 border-gray-300 text-gray-700 hover:border-gold"
@@ -35,15 +36,16 @@ export default function SoldToggle() {
         Biens en vente
       </button>
       <button
+        aria-pressed={isSoldView}
         onClick={() => toggleView(true)}
-        className={`btn ${
+        className={`btn !px-3 !text-sm ${
           isSoldView
             ? "btn-gold"
             : "bg-white border-2 border-gray-300 text-gray-700 hover:border-gold"
         }`}
         data-testid="button-sold-properties"
       >
-        Biens vendus
+        Ventes et compromis
       </button>
     </div>
   );

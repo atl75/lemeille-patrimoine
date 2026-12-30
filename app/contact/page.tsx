@@ -106,7 +106,7 @@ export default function Page(){
           <div className="card p-6">
             <h2 className="luxe text-xl mb-2">Prendre rendez-vous</h2>
             <p className="text-sm opacity-80 mb-4">
-              Prenons le temps d&apos;échanger sur votre projet, par téléphone, en visio ou sur rendez-vous à Rouen.
+              Pour estimer votre bien, je me déplace chez vous. Appelez-moi pour convenir d’une visite.
             </p>
             {RDV_URL ? (
               <a href={RDV_URL} target="_blank" rel="noopener noreferrer" className="btn btn-gold" data-testid="link-rdv">
@@ -157,7 +157,7 @@ export default function Page(){
 
         {/* Colonne droite (et 2e en mobile) : bureaux */}
         <div className="card p-6">
-          <h2 className="luxe text-xl mb-4">Où me rencontrer</h2>
+          <h2 className="luxe text-xl mb-4">Adresses administratives</h2>
           {OFFICES.map((o, idx) => (
             <div key={o.testid} className={idx < OFFICES.length - 1 ? "mb-6" : ""}>
               <div className="font-semibold">{o.name}</div>

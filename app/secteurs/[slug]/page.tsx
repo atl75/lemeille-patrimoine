@@ -42,8 +42,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     .filter((p:any) => enVente(p) && String(p.region || '') === String(sector.region || ''))
     .slice(0, 4);
 
-  // Visuel commun à tous les bandeaux institutionnels du site.
-  const heroImage = "/hero-normandie.jpg";
+  const heroImage = items.find((p: any) => p.images?.[0])?.images[0];
   // « à Bihorel », mais « sur la Côte d'Azur » et « au Mesnil-Esnard ».
   const ou = locatifDe(sector);
 
@@ -54,6 +53,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         subtitle={sector.subtitle}
         primary={estimationLocale ? { label: boutonMaison, href: "#estimation" } : { label: "Tous nos biens", href: "/immobilier" }}
         secondary={estimationLocale ? { label: "Voir les biens du secteur", href: "#biens-du-secteur" } : undefined}
+        ombreRenforcee
         image={heroImage}
       />
       <section className="container py-6">

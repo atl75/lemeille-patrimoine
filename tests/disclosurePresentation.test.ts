@@ -9,7 +9,7 @@ test('matériel photo : disclosure natif fermé, contenu conservé dans le HTML'
   const section = vendre.match(/<details\b[^>]*data-photo-method[^>]*>([\s\S]*?)<\/details>/);
   assert.ok(section);
   assert.doesNotMatch(section[0].split('>')[0], /\bopen\b/);
-  assert.match(section[1], /<summary[^>]*focus-visible:[^>]*>Notre matériel et notre méthode<\/summary>/);
+  assert.match(section[1], /<summary[^>]*focus-visible:[^>]*>Mon matériel et ma méthode<\/summary>/);
   for (const text of ['Canon EOS R50', 'Canon RF-S 10-18', 'DJI Mini 3', 'Trépied K&F', 'Prise de vue en bracketing', 'Photoshop & Luminar Neo']) assert.ok(section[1].includes(text));
 });
 

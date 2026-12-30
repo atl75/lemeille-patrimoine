@@ -85,7 +85,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const hasDpe = p.dpe && (p.dpe.classEnergy || p.dpe.classGES);
   const hero = p.heroImage || p.coverImage || "/hero-accueil.jpg";
   const mapQuery = p.mapQuery || p.address || `${p.title}, ${p.city}`;
-  const contactHref = contactProgramme(p.id);
+  const contactHref = contactProgramme(p.slug || p.id);
 
   return (
     <main>
@@ -241,7 +241,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             {dispositifs.map(d => (
               <div key={d.code} className="card p-6">
                 <h3 className="luxe text-xl mb-1">{d.nom}</h3>
-                <p className="text-sm font-medium text-[#B89C6D] mb-3">{d.accroche}</p>
+                <p className="text-sm font-medium text-[#765b30] mb-3">{d.accroche}</p>
                 <p className="text-sm text-luxe/70 mb-4">{d.detail}</p>
                 <ul className="space-y-1.5 text-sm text-luxe/80">
                   {d.features.map((f, i) => <li key={i} className="flex gap-2"><span className="text-gold">•</span>{f}</li>)}
@@ -289,7 +289,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                         {surfAfter ? ` · ${surfNow ? `${surfNow} → ` : ""}${surfAfter} m²` : (surfNow ? ` · ${surfNow} m²` : "")}
                       </div>
                       {lot.dispositif && (
-                        <div className="text-xs font-medium text-[#B89C6D]">Éligible : {lot.dispositif}</div>
+                        <div className="text-xs font-medium text-[#765b30]">Éligible : {lot.dispositif}</div>
                       )}
                       {lot.description && <p className="text-sm text-luxe/70">{lot.description}</p>}
                       {(lot.annexeDescription || lot.annexeSurface) && (
@@ -303,7 +303,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                           {(() => {
                             const hasPrice = ((Number(lot.prixPlateau) || 0) + (Number(lot.prixTravaux) || 0)) > 0;
                             return (
-                              <span className={`font-semibold ${sold && hasPrice ? "text-luxe/70 line-through" : disponible ? "text-[#B89C6D]" : "text-luxe/70"}`}>{lotPrice(lot)}</span>
+                              <span className={`font-semibold ${sold && hasPrice ? "text-luxe/70 line-through" : disponible ? "text-[#765b30]" : "text-luxe/70"}`}>{lotPrice(lot)}</span>
                             );
                           })()}
                         </div>
@@ -400,7 +400,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                         {etape.description && <p className="text-sm text-luxe/70 mt-0.5">{etape.description}</p>}
                       </div>
                       {etape.date && (
-                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B89C6D] whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#765b30] whitespace-nowrap">
                           <CalendarDays className="w-4 h-4" /> {etape.date}
                         </span>
                       )}
@@ -412,13 +412,13 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             {p.suiviChantierUrl && /^https?:\/\//.test(p.suiviChantierUrl) && (
               <a href={p.suiviChantierUrl} target="_blank" rel="noopener noreferrer" className="group mt-10 card p-5 flex flex-wrap items-center justify-between gap-4 hover:shadow-lg transition-shadow">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gold/15 text-[#B89C6D]"><Camera className="w-5 h-5" /></span>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gold/15 text-[#765b30]"><Camera className="w-5 h-5" /></span>
                   <div>
                     <div className="luxe text-lg text-luxe">Suivi de chantier en direct</div>
                     <p className="text-sm text-luxe/70">Photos d&apos;avancement et planning mis à jour régulièrement</p>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B89C6D] whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#765b30] whitespace-nowrap">
                   Accéder au suivi <ExternalLink className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </a>

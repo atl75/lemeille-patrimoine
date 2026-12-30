@@ -105,7 +105,7 @@ export default async function Page(){
                 <h3 className="luxe text-2xl">{p.title}</h3>
                 <div className="opacity-70 text-sm mt-1">{p.city}{dispos ? ` · ${dispos}` : ""}</div>
                 {p.summary && <p className="mt-2 text-sm opacity-80">{p.summary}</p>}
-                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#B89C6D] group-hover:gap-2.5 transition-all">
+                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#765b30] group-hover:gap-2.5 transition-all">
                   {livre ? "Découvrir la réalisation" : "Découvrir le programme"} →
                 </span>
               </div>
@@ -149,7 +149,7 @@ export default async function Page(){
           {DISPOSITIFS.map((d) => (
             <div key={d.nom} className="card p-6">
               <h3 className="luxe text-xl mb-1">{d.nom}</h3>
-              <p className="text-sm font-medium text-[#B89C6D] mb-3">{d.accroche}</p>
+              <p className="text-sm font-medium text-[#765b30] mb-3">{d.accroche}</p>
               <p className="text-sm opacity-80">{d.detail}</p>
             </div>
           ))}

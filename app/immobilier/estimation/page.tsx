@@ -24,8 +24,7 @@ export default function Page(){
         <Breadcrumb items={[{label:"Accueil", href:"/"},{label:"Immobilier", href:"/immobilier"},{label:"Estimation gratuite"}]} />
       </section>
       <div id="estimation" className="scroll-mt-24">
-      <Section>
-        {/* Client component */}
+      <Section title="Estimer mon bien" subtitle="Rappel sous 48 heures. Avis de valeur sous 24 heures maximum après la visite.">
         <EstimationForm />
       </Section>
       </div>

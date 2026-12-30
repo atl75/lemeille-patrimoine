@@ -104,9 +104,9 @@ export default function PropertyCard({
             {property.landSize && property.type === "MAISON" && <span> · Terrain : {property.landSize} m²</span>}
           </div>
           {vendu ? null : property.priceOnRequest ? (
-            <div className="mt-3 luxe text-xl text-[#B89C6D]">Nous consulter</div>
+            <div className="mt-3 luxe text-xl text-[#765b30]">Nous consulter</div>
           ) : property.price != null && (
-            <div className="mt-3 luxe text-xl text-[#B89C6D]">{Number(property.price).toLocaleString("fr-FR")} €</div>
+            <div className="mt-3 luxe text-xl text-[#765b30]">{Number(property.price).toLocaleString("fr-FR")} €</div>
           )}
           {property.dpe?.classEnergy && (
             <div className="mt-2 text-xs opacity-70">DPE : {property.dpe.classEnergy} · GES : {property.dpe.classGES}</div>
