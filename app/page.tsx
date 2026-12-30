@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Section from "@/components/Section";
-import AccueilVendeur from "@/components/AccueilVendeur";
+import AccueilRubriques from "@/components/AccueilRubriques";
 import PropertyCard from "@/components/PropertyCard";
 import EstimationForm from "@/components/EstimationFormLazy";
 import { getPropertyCards, maisonVendueMontSaintAignan } from "@/lib/propertiesData";
@@ -74,7 +74,7 @@ export default async function Home() {
   const soldCount = cartes.filter(p => p.status === "SOLD" || (p.sold && !p.status)).length;
   return (
     <main>
-      <AccueilVendeur title="Agence immobilière à Rouen" surfaceVendue={exemple?.surface} />
+      <AccueilRubriques surfaceVendue={exemple?.surface} />
       <BandeauReassurance soldCount={soldCount} />
 
       {/* Biens à la une */}
@@ -270,11 +270,6 @@ export default async function Home() {
         </Section>
       </div>
 
-      <p className="container pb-12 text-center text-sm">
-        <Link href="/programmes" className="inline-flex min-h-11 items-center text-luxe underline underline-offset-4">
-          Découvrir les programmes d’investissement à Rouen
-        </Link>
-      </p>
     </main>
   );
 }

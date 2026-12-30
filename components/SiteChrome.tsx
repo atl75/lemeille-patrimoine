@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
+import { contactInvestisseur } from "@/lib/rubriques";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import CtaBand from "@/components/CtaBand";
@@ -38,7 +39,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       <Header />
       {notice}
       <div id="contenu-principal" tabIndex={-1}>{children}</div>
-      {!noCta && <CtaBand investissement={pathname === "/programmes" || pathname.startsWith("/programmes/")} />}
+      {!noCta && <CtaBand investissement={contactInvestisseur(pathname)} />}
       {/* Sur téléphone, les raccourcis restent dans le flux, sans masquer le contenu. */}
       {!pathname.startsWith("/admin") && (
         <div role="region" aria-label="Contact rapide"

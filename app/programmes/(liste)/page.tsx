@@ -1,3 +1,5 @@
+import { contactProgramme } from "@/lib/programContact";
+import { INGENIERIE } from "@/lib/rubriques";
 import Link from "next/link";
 import Image from "next/image";
 import Hero from "@/components/Hero";
@@ -12,8 +14,8 @@ import { OG_IMAGE } from '@/lib/ogImage';
 import { pageMetadata } from '@/lib/pageMetadata';
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Défiscalisation immobilière | Lemeille Patrimoine',
-  description: "Réduisez votre imposition grâce à l'immobilier de caractère : Loi Malraux, Monument Historique, Déficit Foncier. Opérations à Rouen et en Normandie.",
+  title: INGENIERIE + ' | Lemeille Patrimoine',
+  description: "Investir dans l’ancien à Rouen et en Normandie. Découvrez les programmes de restauration, comparez les dispositifs fiscaux et utilisez le simulateur.",
   alternates: {
     canonical: '/programmes'
   },
@@ -58,13 +60,14 @@ export default async function Page(){
   return (
     <main>
       <Hero
-        title="Défiscalisation"
-        subtitle="Réduisez votre imposition grâce à l'immobilier ancien de caractère : Malraux, Monument Historique, Déficit Foncier."
-        primary={{ label: "Étudier mon projet", href: "/contact?topic=Défiscalisation" }}
-        image="/hero-normandie.jpg"
+        title={INGENIERIE}
+        subtitle="Pour votre investissement dans l’ancien, je vous aide à comparer les programmes de restauration et à étudier les dispositifs fiscaux adaptés à votre situation."
+        primary={{ label: "Étudier mon projet", href: contactProgramme("") }}
+        secondary={{ label: "Simulateur fiscal", href: "#simulateur" }}
+        image="/hero-accueil.jpg"
       />
       <section className="container py-6">
-        <Breadcrumb items={[{label:"Accueil", href:"/"},{label:"Défiscalisation"}]} />
+        <Breadcrumb items={[{label:"Accueil", href:"/"},{label:INGENIERIE}]} />
       </section>
 
       {/* Deux ensembles distincts : ce qu'on commercialise, et ce qu'on a livré.
@@ -135,6 +138,7 @@ export default async function Page(){
       })()}
 
       <Section
+        id="dispositifs"
         title="Les dispositifs de défiscalisation"
         subtitle="Selon votre situation et le bien, nous mobilisons le levier le plus pertinent — de l'étude à la livraison."
       >
@@ -150,6 +154,7 @@ export default async function Page(){
       </Section>
 
       <Section
+        id="simulateur"
         title="Simulateur de défiscalisation"
         subtitle="Estimez en quelques secondes votre gain fiscal selon le dispositif. Estimation indicative — Arthur Lemeille vous accompagne pour l’affiner selon votre situation."
       >

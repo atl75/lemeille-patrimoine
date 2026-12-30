@@ -1,3 +1,4 @@
+import { rubriques } from '@/lib/rubriques';
 import Link from "next/link";
 import { AudiencePreferencesButton } from '@/components/AnalyticsProvider';
 
@@ -9,8 +10,6 @@ export function Footer() {
   ];
   const nav = [
     { href: "/qui-suis-je", label: "Qui suis-je" },
-    { href: "/vendre", label: "Vendre son bien" },
-    { href: "/financement", label: "Capacité d'emprunt" },
     { href: "/references", label: "Références" },
     { href: "/partenaires", label: "Partenaires" },
     { href: "/faq", label: "FAQ" },
@@ -49,6 +48,16 @@ export function Footer() {
 
   return (
     <footer className="mt-20 border-t border-gold/25 bg-cream/30 text-sm">
+      <nav aria-label="Activités" className="container grid gap-6 md:grid-cols-2 pt-10">
+        {rubriques.map(({ titre, liens }) => (
+          <div key={titre} className="border-b border-gold/30 pb-3">
+            <div className="luxe text-xl">{titre}</div>
+            <div className="flex flex-wrap gap-x-5">
+              {liens.map(({ href, label }) => <Link key={href} href={href} className="inline-flex min-h-11 items-center">{label}</Link>)}
+            </div>
+          </div>
+        ))}
+      </nav>
       <div className="container py-14 grid gap-10 md:grid-cols-12">
         {/* Marque */}
         <div className="md:col-span-4">

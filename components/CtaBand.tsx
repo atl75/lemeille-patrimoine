@@ -4,7 +4,7 @@ import Link from "next/link";
 // Bloc d'appel à l'action récurrent, posé en bas des pages internes (via
 // SiteChrome). Reprend l'esprit du hero (photo + voile vert) pour clore chaque
 // page sur une invitation à prendre contact — comble le vide et convertit.
-export default function CtaBand({ investissement }: { investissement: boolean }) {
+export default function CtaBand({ investissement }: { investissement: string | null }) {
   // Lien de prise de RDV (Calendly…) configurable via env ; sinon page contact.
   const rdvUrl = process.env.NEXT_PUBLIC_RDV_URL || "";
   return (
@@ -35,7 +35,7 @@ export default function CtaBand({ investissement }: { investissement: boolean })
               Prendre rendez-vous
             </a>
           ) : (
-            <Link href="/contact" className="btn btn-gold">
+            <Link href={investissement || "/contact"} className="btn btn-gold">
               Prendre rendez-vous
             </Link>
           )}

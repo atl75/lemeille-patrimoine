@@ -2,10 +2,38 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { contactInvestisseur, rubriques } from '@/lib/rubriques';
+
+function Navigation({ mobile = false, fermer }: { mobile?: boolean; fermer: () => void }) {
+  const prefix = mobile ? 'link-mobile-' : 'link-';
+  const lien = mobile ? "inline-flex min-h-11 items-center text-sm" : "py-1 text-[13px]";
+  return (
+    <nav aria-label={mobile ? "Navigation mobile" : "Navigation principale"}
+      className={mobile ? "container divide-y divide-gold/30" : "hidden lg:flex items-center gap-5 xl:gap-7"}>
+      {rubriques.map(({ titre, liens }) => (
+        <div key={titre} role="group" aria-label={titre} className={mobile ? "pt-4 pb-1" : "border-l border-gold/50 pl-4"}>
+          <div className="font-serif text-base text-luxe leading-tight">{titre}</div>
+          <div className="mt-1 flex flex-wrap gap-x-4 lg:gap-x-3">
+            {liens.map(({ id, href, label }) => (
+              <Link key={id} href={href} data-testid={prefix + id} className={lien} onClick={fermer}>{label}</Link>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className={mobile ? "flex gap-6 py-2" : "flex flex-col border-l border-gold/50 pl-4"}>
+        <Link href="/actualites" data-testid={prefix + 'actualites'} className={lien} onClick={fermer}>Actualités</Link>
+        <Link href="/contact" data-testid={prefix + 'contact'} className={lien} onClick={fermer}>Contact</Link>
+      </div>
+    </nav>
+  );
+}
 import { Menu, X } from 'lucide-react';
 
 export function Header(){
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const contact = contactInvestisseur(usePathname() || '');
+  const fermer = () => setMobileMenuOpen(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -17,8 +45,8 @@ export function Header(){
   }, [mobileMenuOpen]);
 
   return (
-    <header className="border-b border-black/5 bg-white/60 backdrop-blur sticky top-0 z-40">
-      <div className="container py-3 flex items-center justify-between gap-2">
+    <header className="border-b border-black/5 bg-white/95 backdrop-blur sticky top-0 z-40">
+      <div className="container lg:!max-w-6xl py-3 flex items-center justify-between gap-2">
         <Link href="/" className="logo-group" data-testid="link-home" onClick={() => setMobileMenuOpen(false)}>
           <svg xmlns="http://www.w3.org/2000/svg" width="280" height="64" viewBox="0 0 280 64" role="img" aria-label="Lemeille Patrimoine" className="h-auto w-[140px] sm:w-[175px]">
             <defs>
@@ -32,19 +60,11 @@ export function Header(){
           </svg>
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav aria-label="Navigation principale" className="hidden lg:flex items-center gap-4 text-sm">
-          <Link href="/vendre" data-testid="link-vendre">Vendre</Link>
-          <Link href="/immobilier" data-testid="link-immobilier">Nos Biens</Link>
-          <Link href="/financement" data-testid="link-financement">Financement</Link>
-          <Link href="/programmes" data-testid="link-programmes">Investir</Link>
-          <Link href="/actualites" data-testid="link-actualites">Actualités</Link>
-          <Link href="/contact" data-testid="link-contact">Contact</Link>
-        </nav>
+        <Navigation fermer={fermer} />
 
-        <Link href="/immobilier/estimation#estimation" className="btn btn-gold min-h-[44px] !px-3 !py-2 text-sm whitespace-nowrap ml-auto lg:ml-0" data-testid="link-header-estimation" onClick={() => setMobileMenuOpen(false)}>
-          <span className="sm:hidden">Estimer</span>
-          <span className="hidden sm:inline">Estimer mon bien</span>
+        <Link href={contact || "/immobilier/estimation#estimation"} className="btn btn-gold min-h-[44px] !px-3 !py-2 text-sm whitespace-nowrap ml-auto lg:ml-0" data-testid={contact ? "link-header-projet" : "link-header-estimation"} onClick={fermer}>
+          <span className="sm:hidden">{contact ? "Contact" : "Estimer"}</span>
+          <span className="hidden sm:inline">{contact ? "Étudier mon projet" : "Estimer mon bien"}</span>
         </Link>
 
         {/* Mobile Menu Button */}
@@ -66,59 +86,9 @@ export function Header(){
         </button>
       </div>
 
-      {/* Mobile Menu Dropdown */}
-        <div id="mobile-navigation" hidden={!mobileMenuOpen} className="lg:hidden border-t border-black/5 bg-white">
-          <nav aria-label="Navigation mobile" className="container py-4 flex flex-col gap-4">
-            <Link
-              href="/vendre"
-              className="py-2 text-base border-b border-black/5"
-              onClick={() => setMobileMenuOpen(false)}
-              data-testid="link-mobile-vendre"
-            >
-              Vendre
-            </Link>
-            <Link
-              href="/immobilier"
-              className="py-2 text-base border-b border-black/5"
-              onClick={() => setMobileMenuOpen(false)}
-              data-testid="link-mobile-immobilier"
-            >
-              Nos Biens
-            </Link>
-            <Link
-              href="/financement"
-              className="py-2 text-base border-b border-black/5"
-              onClick={() => setMobileMenuOpen(false)}
-              data-testid="link-mobile-financement"
-            >
-              Financement
-            </Link>
-            <Link
-              href="/programmes"
-              className="py-2 text-base border-b border-black/5"
-              onClick={() => setMobileMenuOpen(false)}
-              data-testid="link-mobile-programmes"
-            >
-              Investir
-            </Link>
-            <Link
-              href="/actualites"
-              className="py-2 text-base border-b border-black/5"
-              onClick={() => setMobileMenuOpen(false)}
-              data-testid="link-mobile-actualites"
-            >
-              Actualités
-            </Link>
-            <Link
-              href="/contact"
-              className="py-2 text-base"
-              onClick={() => setMobileMenuOpen(false)}
-              data-testid="link-mobile-contact"
-            >
-              Contact
-            </Link>
-          </nav>
-        </div>
+      <div id="mobile-navigation" hidden={!mobileMenuOpen} className="lg:hidden max-h-[calc(100dvh-70px)] overflow-y-auto border-t border-black/5 bg-white">
+        <Navigation mobile fermer={fermer} />
+      </div>
     </header>
   );
 }

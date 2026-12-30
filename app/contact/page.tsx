@@ -4,6 +4,7 @@ import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import Hero from "@/components/Hero";
 import Breadcrumb from "@/components/Breadcrumb";
 import MapEmbed from "@/components/MapEmbed";
+import { INGENIERIE } from '@/lib/rubriques';
 import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { creerEnvoiDemandePublique } from "@/lib/publicLeadRequest";
@@ -140,7 +141,7 @@ export default function Page(){
               <label className="grid gap-1 text-sm">Téléphone (facultatif)<input className="input" type="tel" name="phone" autoComplete="tel" maxLength={40} /></label>
               <label className="grid gap-1 text-sm">Sujet de votre demande
                 <select className="input" name="topic" value={topic} onChange={e => setTopic(e.target.value)}>
-                  {TOPICS.map(sujet => <option key={sujet}>{sujet}</option>)}
+                  {TOPICS.map(sujet => <option key={sujet} value={sujet}>{sujet === 'Défiscalisation' ? INGENIERIE : sujet}</option>)}
                 </select>
               </label>
               <label className="grid gap-1 text-sm">Votre message<textarea className="input" name="message" rows={5} maxLength={5000 - contexte.length} aria-describedby={bienRef ? 'bien-contexte' : programmeRef ? 'programme-contexte' : undefined} /></label>

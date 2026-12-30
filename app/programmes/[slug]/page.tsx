@@ -1,3 +1,4 @@
+import { INGENIERIE } from "@/lib/rubriques";
 import Image from "next/image";
 import Link from "next/link";
 import { contactProgramme } from "@/lib/programContact";
@@ -137,7 +138,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       </section>
 
       <section className="container py-6">
-        <Breadcrumb items={[{ label: "Accueil", href: "/" }, { label: "Défiscalisation", href: "/programmes" }, { label: p.title }]} />
+        <Breadcrumb items={[{ label: "Accueil", href: "/" }, { label: INGENIERIE, href: "/programmes" }, { label: p.title }]} />
       </section>
 
       {/* LE PROGRAMME */}

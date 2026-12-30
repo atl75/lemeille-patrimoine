@@ -1,10 +1,12 @@
 export default function Section({
+  id,
   title,
   subtitle,
   eyebrow,
   children,
   center,
 }: {
+  id?: string;
   title?: string;
   subtitle?: string | JSX.Element;
   /** Sur-titre en petites capitales, au-dessus du titre. */
@@ -13,7 +15,7 @@ export default function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className={`container py-16 md:py-20 ${center ? "text-center" : ""}`}>
+    <section id={id} className={`container scroll-mt-24 py-16 md:py-20 ${center ? "text-center" : ""}`}>
       {(title || subtitle) && (
         <header className={`mb-10 ${center ? "mx-auto max-w-2xl" : "max-w-3xl"}`}>
           {eyebrow && <div className="eyebrow mb-3">{eyebrow}</div>}
