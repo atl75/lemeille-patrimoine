@@ -28,7 +28,7 @@ export default function AdminShell({title,children,wide=false}:{title:string;chi
         <nav id="admin-menu" aria-label="Administration" className={(open?'grid':'hidden')+' grid-cols-2 sm:grid-cols-3 lg:flex flex-wrap gap-1 pb-3 border-t border-white/15 pt-2'}>
           {nav.map(([label,url])=><Link key={url} prefetch={false} onClick={()=>setOpen(false)} aria-current={actif===url?'page':undefined}
             className={'flex items-center min-h-11 px-3 text-sm rounded-lg '+(actif===url?'bg-white text-[#19382b] font-semibold':'text-white hover:bg-white/10')} href={url}>{label}</Link>)}
-          <a href="/" className="sm:hidden flex items-center min-h-11 px-3 text-sm text-white">Voir le site ↗</a>
+          <Link href="/" className="sm:hidden flex items-center min-h-11 px-3 text-sm text-white">Voir le site ↗</Link>
         </nav>
       </div>
     </div>
