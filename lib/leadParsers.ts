@@ -1,3 +1,4 @@
+import { annonceMail, type AnnonceMail } from './demandesPortails.ts';
 import type { GmailMessage } from '@/lib/googleMail';
 
 export type ParsedLead = {
@@ -8,6 +9,7 @@ export type ParsedLead = {
   phone?: string;
   message?: string;
   topic?: string;
+  annonceMail?: AnnonceMail;
 };
 
 const decodeEntities = (s: string) =>
@@ -15,6 +17,8 @@ const decodeEntities = (s: string) =>
 
 // Identifie le portail (expéditeur direct OU contenu d'un mail transféré).
 export function detectPortal(from: string, text: string): string {
+  if (/leboncoin\.fr/i.test(from)) return 'leboncoin';
+  if (/seloger\.com/i.test(from)) return 'seloger';
   const hay = `${from} ${text}`.toLowerCase();
   if (/leboncoin/.test(hay)) return 'leboncoin';
   if (/seloger/.test(hay)) return 'seloger';
@@ -32,7 +36,7 @@ const firstEmail = (t: string, exclude = EXCLUDE_EMAIL) =>
 const replyToEmail = (msg: GmailMessage, t: string) =>
   (msg.replyTo.match(/<([^>]+@[^>]+)>/)?.[1] || msg.replyTo.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i)?.[0]
     || t.match(/R[ée]pondre à\s*:[^<\n]*<([^>]+@[^>]+)>/i)?.[1] || '').trim();
-const frPhone = (t: string) => cleanPhone((t.match(/(?:\+|00)?33\s?[1-9](?:[\s.-]?\d{2}){4}|0[1-9](?:[\s.-]?\d{2}){4}/) || [])[0]);
+const frPhone = (t: string) => cleanPhone(t.match(/(?:^|[^0-9])((?:(?:\+|00)?33\s?|0)[1-9](?:[\s.-]?\d{2}){4})(?!\d)/)?.[1]);
 const splitName = (full: string) => {
   const parts = (full || '').replace(/\s+/g, ' ').trim().split(' ');
   return { firstName: parts.shift() || undefined, lastName: parts.join(' ') || undefined };
@@ -44,7 +48,7 @@ function parseLeboncoin(t: string, msg: GmailMessage): ParsedLead {
   const firstName = g(/Pr[ée]nom\s*:\s*(.+)/i) || undefined;
   const lastName = g(/(?:^|\n)\s*Nom\s*:\s*(.+)/i) || undefined;
   const email = firstEmail(g(/E-?mail\s*:\s*<?([^\s<>]+@[^\s<>]+)/i) || t);
-  const phone = frPhone(g(/T[ée]l[ée]phone\s*:\s*(.+)/i) || t);
+  const phone = frPhone(g(/T[ée]l[ée]phone\s*:\s*(.+)/i));
   const ville = g(/Ville\s*:\s*(.+)/i);
   const typeRech = g(/Type de recherche\s*:\s*(.+)/i);
   const message = g(/«\s*([\s\S]*?)\s*»/);
@@ -61,7 +65,7 @@ function parseSeloger(t: string, msg: GmailMessage): ParsedLead {
   const { firstName, lastName } = splitName(replyName);
   const rt = replyToEmail(msg, t);
   const email = (rt && !EXCLUDE_EMAIL.test(rt) ? rt : '') || firstEmail(t);
-  const phone = frPhone(t);
+  const phone = frPhone(t.split(/(?:R[ée]f\.?\s*de l['’]annonce|capital de|Mentions l[ée]gales)/i)[0].replace(/https?:\/\/\S+/g,''));
   const ref = t.match(/R[ée]f\.?\s*(?:de l['’]annonce)?\s*:?\s*(\d{4,})/i)?.[1] || '';
   const propLine = (t.match(/(\d[\d\s]{2,}€[\s\S]{0,90}?m²)/)?.[1] || '').replace(/\s+/g, ' ').trim();
   let message = (t.match(/Bonjour[\s\S]{0,400}?(?=R[ée]pondre|Ce message|D[ée]couvrir|<|$)/i)?.[0] || '').replace(/\s+/g, ' ').trim();
@@ -80,14 +84,17 @@ function parseGeneric(t: string, msg: GmailMessage, source: string): ParsedLead 
 }
 
 export function parseLeadEmail(msg: GmailMessage): ParsedLead | null {
-  const source = detectPortal(msg.from, msg.text);
+  const source = detectPortal(msg.from, msg.subject+' '+msg.text);
   // Retire les marqueurs de citation « > » des mails transférés.
   const t = decodeEntities(msg.text || '').replace(/\r/g, '').replace(/^\s*>+ ?/gm, '');
   let parsed: ParsedLead | null;
+  if (source==='leboncoin' && !/nouveau message pour|message concernant|pr[ée]nom\s*:/i.test(msg.subject+' '+t))return null;
+  if (source==='seloger' && !/acqu[ée]reur est int[ée]ress[ée]|s['’]int[ée]resse à ce bien|nouveau contact/i.test(msg.subject+' '+t))return null;
   if (source === 'leboncoin') parsed = parseLeboncoin(t, msg);
   else if (source === 'seloger') parsed = parseSeloger(t, msg);
   else parsed = parseGeneric(t, msg, source);
   // Rien d'exploitable (ni email ni téléphone) → ignoré.
   if (!parsed || (!parsed.email && !parsed.phone)) return null;
+  if (source==='leboncoin'||source==='seloger') parsed.annonceMail=annonceMail(source,msg.subject,t);
   return parsed;
 }

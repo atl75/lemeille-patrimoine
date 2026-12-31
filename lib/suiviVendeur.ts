@@ -118,6 +118,7 @@ export function bilanVendeurs(leads: Lead[], biens: Bien[], mandats: Mandat[], n
   });
   const resume={
     origines:[...canaux.values()].sort((a,b)=>b.avecMandat-a.avecMandat || b.fiches-a.fiches),
+    registre:new Set(mandats.filter(m=>m.id && m.mandateSignStatus==='SIGNED').map(m=>m.id)).size,
     vendeurs:vendeurs.length, appels:vendeurs.filter(l=>l.suiviVendeur?.appel).length,
     visites:vendeurs.filter(l=>l.suiviVendeur?.visite).length, avis:vendeurs.filter(l=>l.suiviVendeur?.avis).length,
     relances:vendeurs.filter(l=>l.suiviVendeur?.relance).length,

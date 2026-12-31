@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { readJSON, updateJSON, uid } from '@/lib/utils';
+import { rapprocher } from '@/lib/demandesPortails';
+import { readJSON, updateJSON, uid, SANS_ECRITURE } from '@/lib/utils';
 import { isAdmin } from '@/lib/adminGuard';
 import { isConnected, gmailSearch, gmailGetMessage } from '@/lib/googleMail';
 import { parseLeadEmail } from '@/lib/leadParsers';
@@ -29,21 +30,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: scope ? 'Accès lecture Gmail non autorisé — reconnectez Google.' : msg }, { status: 200 });
   }
 
-  const processedRaw = await readJSON(PROCESSED_FILE);
+  const [processedRaw,properties,existants]=await Promise.all([readJSON(PROCESSED_FILE),readJSON('properties.json'),readJSON('leads.json')]);
   const processed: string[] = Array.isArray(processedRaw) ? processedRaw : [];
-  const toProcess = ids.filter((id) => !processed.includes(id));
+  const connus=new Set([...processed,...existants.map((l:any)=>l.emailMessageId).filter(Boolean)]);
+  const toProcess = Array.from(new Set(ids)).filter(id=>!connus.has(id));
 
   const created: any[] = [];
   const preview: any[] = [];
   const newlyProcessed: string[] = [];
 
+  let rattaches=0;
   for (const id of toProcess) {
     let parsed = null, subject = '';
     try {
       const m = await gmailGetMessage(id);
       subject = m.subject;
       parsed = parseLeadEmail(m);
-    } catch (e) { console.error('Ingest lecture message échouée:', e); continue; }
+    } catch { console.error('Ingest lecture message échouée'); continue; }
 
     if (!parsed) { newlyProcessed.push(id); continue; } // email sans données exploitables : marqué traité
     preview.push({ id, subject, ...parsed });
@@ -63,9 +66,18 @@ export async function POST(req: NextRequest) {
       topic: parsed.topic || '',
       message: parsed.message || '',
       emailMessageId: id,
+      annonceMail: parsed.annonceMail,
     };
-    await updateJSON('leads.json', (data: any[]) => { (Array.isArray(data) ? data : []).push(lead); return Array.isArray(data) ? data : [lead]; });
-    created.push(lead);
+    const insere=await updateJSON('leads.json', data=>{
+      if(data.some(l=>l.emailMessageId===id))return SANS_ECRITURE;
+      const decision=rapprocher(lead,properties,data);
+      data.push(decision.id?{...lead,interestPropertyId:decision.id,statutRapprochement:decision.motif}:lead);
+      return {lie:!!decision.id};
+    });
+    if(insere!==SANS_ECRITURE){
+      created.push(lead);
+      if(insere.lie)rattaches++;
+    }
     newlyProcessed.push(id);
   }
 
@@ -77,5 +89,5 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  return NextResponse.json({ ok: true, scanned: ids.length, new: toProcess.length, created: created.length, dryRun, preview: dryRun ? preview : undefined });
+  return NextResponse.json({ ok: true, scanned: ids.length, rattaches, new: toProcess.length, created: created.length, dryRun, preview: dryRun ? preview : undefined });
 }

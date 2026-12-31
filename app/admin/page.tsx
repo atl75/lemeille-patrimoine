@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccesDemandes } from '@/components/admin/DemandesPortails';
 import { IndicateursVendeurs } from "@/components/SuiviVendeurs";
 import AdminShell from "@/components/AdminShell";
 import Breadcrumb from "@/components/Breadcrumb";
@@ -38,13 +39,17 @@ export default async function Page(){
     <main>
       <AdminShell title="Administration">
         <Breadcrumb items={[{label:"Accueil", href:"/"},{label:"Administration"}]} />
-      <IndicateursVendeurs />
+      <div className="grid gap-x-5 lg:grid-cols-2 mt-4">
+        <IndicateursVendeurs />
+        <AccesDemandes/>
+      </div>
         
         {/* Quick Action Button */}
-        <div className="mb-6">
+        <div className="mb-6 flex flex-wrap gap-2">
+          <Link className="btn btn-luxe min-h-11" href="/admin/contenu/biens">Voir les biens</Link>
           <Link
             href="/admin/contenu/biens/nouveau"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#B89C6D] text-white rounded-md hover:bg-[#A68B5E] transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[#B89C6D] text-[#12281d] rounded-md hover:bg-[#A68B5E] transition-colors"
             data-testid="button-add-property"
           >
             <Plus className="h-5 w-5" />

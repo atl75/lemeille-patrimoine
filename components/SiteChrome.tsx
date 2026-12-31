@@ -20,7 +20,7 @@ import { useAudiencePreferences } from '@/components/AnalyticsProvider';
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "";
   const { noticeVisible, notice } = useAudiencePreferences();
-  const bare = pathname.startsWith("/mandat/signer");
+  const bare = pathname.startsWith("/mandat/signer") || pathname === "/admin" || pathname.startsWith("/admin/");
   if (bare) return <>{children}</>;
 
   // Bloc CTA de bas de page sur les pages publiques internes — pas sur

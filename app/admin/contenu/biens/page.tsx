@@ -1,22 +1,17 @@
 "use client";
+import MiniatureBien from '@/components/admin/MiniatureBien';
+import { useDemandes } from '@/components/admin/DemandesPortails';
+import { normaliser } from '@/lib/demandesPortails';
+import { surfaceFr } from '@/lib/formatFr';
 import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import AdminShell from "@/components/AdminShell";
 import Breadcrumb from "@/components/Breadcrumb";
-import FeaturePicker from "@/components/FeaturePicker";
-import AddressAutocomplete from "@/components/AddressAutocomplete";
-import GoogleMapsScript from "@/components/GoogleMapsScript";
-import ImageUploader from "@/components/ImageUploader";
-import CompanyAutocomplete from "@/components/CompanyAutocomplete";
-import CollapsibleSection from "@/components/CollapsibleSection";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
-import InfoVenteSection from "@/components/biens/InfoVenteSection";
 import { propertyLabel } from "@/lib/propertyLabel";
-import DocumentsSection from "@/components/biens/DocumentsSection";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import MoneyInput from "@/components/MoneyInput";
 // Le type vivait ici, en tête de 2 227 lignes. Il est partagé depuis le
 // 3 septembre 2026 avec la page par bien, qui manipule la même forme.
 import type { Bien as Property } from "@/lib/typesBien";
@@ -31,6 +26,11 @@ export default function Page() {
   const [gmail, setGmail] = useState<{ configured: boolean; connected: boolean; email: string }>({ configured: false, connected: false, email: '' });
   const [notaireBusy, setNotaireBusy] = useState<string | null>(null);
   // Filtres de la liste. « » = tous.
+  const {bilan,error:erreurDemandes}=useDemandes();
+  const messages=new Map(bilan?.parBien.map(x=>[x.id,x.total] as const));
+  const [recherche,setRecherche]=useState('');
+  const [diffusion,setDiffusion]=useState('');
+  const [erreur,setErreur]=useState(false);
   const [filtreVille, setFiltreVille] = useState('');
   const [filtreType, setFiltreType] = useState('');
   const { confirm, dialog } = useConfirm();
@@ -51,14 +51,17 @@ export default function Page() {
   const fetchProperties = async () => {
     try {
       const res = await fetch('/api/properties');
+      if(!res.ok) throw Error();
       const data = await res.json();
+      if(!Array.isArray(data))throw Error();
+      setErreur(false);
       // Assigner un type par défaut aux propriétés existantes qui n'en ont pas
       const propertiesWithType = Array.isArray(data) 
         ? data.map((p: any) => ({ ...p, type: p.type || 'APPARTEMENT' }))
         : [];
       setProperties(propertiesWithType);
     } catch {
-      setProperties([]);
+      setErreur(true);
     }
     setLoading(false);
   };
@@ -159,8 +162,8 @@ export default function Page() {
 
 
   return (
-    <AdminShell title="Biens immobiliers">
-      <GoogleMapsScript />
+    <AdminShell title="Biens immobiliers" wide>
+
       <Breadcrumb items={[
         { label: "Accueil", href: "/" },
         { label: "Administration", href: "/admin" },
@@ -169,10 +172,10 @@ export default function Page() {
       ]} />
 
       {/* Boutons de bascule entre vues */}
-      <div className="flex gap-3 mb-6">
+      <div className="flex flex-wrap gap-2 my-4">
         <button
-          onClick={() => { setShowSoldView(false); setFiltreVille(""); setFiltreType(""); }}
-          className={`px-6 py-3 rounded-lg font-medium transition-all ${
+          onClick={() => { setShowSoldView(false); setFiltreVille(""); setFiltreType("");setDiffusion("");setRecherche(""); }}
+          className={`px-3 py-2 min-h-11 rounded-lg text-sm font-medium transition-all ${
             !showSoldView
               ? 'bg-[#1F3B2C] text-white shadow-lg'
               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -182,22 +185,22 @@ export default function Page() {
           Biens en vente
         </button>
         <button
-          onClick={() => { setShowSoldView(true); setFiltreVille(""); setFiltreType(""); }}
-          className={`px-6 py-3 rounded-lg font-medium transition-all ${
+          onClick={() => { setShowSoldView(true); setFiltreVille(""); setFiltreType("");setDiffusion("");setRecherche(""); }}
+          className={`px-3 py-2 min-h-11 rounded-lg text-sm font-medium transition-all ${
             showSoldView
               ? 'bg-[#1F3B2C] text-white shadow-lg'
               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           }`}
           data-testid="button-view-sold"
         >
-          Biens vendus
+          Vendus et sous compromis
         </button>
       </div>
 
       <div className="mb-6 flex items-center gap-3 flex-wrap">
         <button
           onClick={() => router.push('/admin/contenu/biens/nouveau')}
-          className="px-4 py-2 bg-[#B89C6D] text-white rounded hover:bg-[#A68B5D]"
+          className="px-4 min-h-11 bg-[#19382b] text-white rounded-lg hover:bg-[#294b3b]"
           data-testid="button-new-property"
         >
           + Nouveau bien
@@ -215,7 +218,19 @@ export default function Page() {
       </div>
 
 
-      {/* Modal de lecture complète du bien */}
+      {erreur && <p role="alert" className="p-3 text-red-800">Chargement des biens impossible. <button type="button" className="underline" onClick={fetchProperties}>Réessayer</button></p>}
+      {erreurDemandes && <p role="alert" className="text-red-800">Décompte des messages indisponible.</p>}
+      <div className="grid gap-2 md:grid-cols-[1fr_auto] mb-4">
+        <input type="search" value={recherche} onChange={e=>setRecherche(e.target.value)} className="input min-h-11 min-w-0" aria-label="Rechercher un bien" placeholder="Référence, titre, ville…" data-testid="recherche-biens"/>
+        <select value={diffusion} onChange={e=>setDiffusion(e.target.value)} className="input min-h-11" aria-label="Filtrer la diffusion">
+          <option value="">Tous les biens de la liste</option>
+          <option value="public">Dans le catalogue</option>
+          <option value="prive">Lien uniquement</option>
+          <option value="masque">Masqués</option>
+          <option value="demandes">Avec demandes des portails</option>
+          <option value="photo">Sans photo</option>
+        </select>
+      </div>
 
       {loading && <div className="card p-6">Chargement...</div>}
 
@@ -257,7 +272,14 @@ export default function Page() {
         const avantFiltres = filteredProperties.length;
         if (filtreVille) filteredProperties = filteredProperties.filter(p => String(p.city || '') === filtreVille);
         if (filtreType) filteredProperties = filteredProperties.filter(p => String(p.type || '') === filtreType);
-        const filtreActif = !!(filtreVille || filtreType);
+        const termes=normaliser(recherche).split(' ').filter(Boolean);
+        if(termes.length) filteredProperties=filteredProperties.filter(p=>{
+          const contenu=normaliser([referenceBienCourte(p.id),p.title,p.city,p.type].join(' '));
+          return termes.every(t=>contenu.includes(t));
+        });
+        if(diffusion) filteredProperties=filteredProperties.filter(p=>diffusion==='photo'?!p.images?.length:
+          diffusion==='demandes'?messages.has(p.id):diffusion===(p.visible===false?'masque':p.unlisted?'prive':'public'));
+        const filtreActif = !!(filtreVille || filtreType || termes.length || diffusion);
 
         return (
           <>
@@ -267,7 +289,7 @@ export default function Page() {
                 {/* « vendu » s'accorde, « en vente » est invariable : le
                     pluriel était collé aux deux et donnait « en ventes ». */}
                 {filteredProperties.length} bien{filteredProperties.length > 1 ? 's' : ''}{' '}
-                {showSoldView ? (filteredProperties.length > 1 ? 'vendus' : 'vendu') : 'en vente'}
+                {showSoldView ? 'en vente conclue ou sous compromis' : 'en vente'}
                 {filtreActif && (
                   <span className="ml-2 text-sm font-normal opacity-70">sur {avantFiltres}</span>
                 )}
@@ -279,7 +301,7 @@ export default function Page() {
                   id="filtre-ville"
                   value={filtreVille}
                   onChange={(e) => setFiltreVille(e.target.value)}
-                  className="px-3 py-1.5 text-sm border rounded bg-white"
+                  className="px-3 min-h-11 text-sm border rounded max-w-full bg-white"
                   data-testid="select-filtre-ville"
                 >
                   <option value="">Toutes les villes</option>
@@ -293,7 +315,7 @@ export default function Page() {
                   id="filtre-type"
                   value={filtreType}
                   onChange={(e) => setFiltreType(e.target.value)}
-                  className="px-3 py-1.5 text-sm border rounded bg-white"
+                  className="px-3 min-h-11 text-sm border rounded max-w-full bg-white"
                   data-testid="select-filtre-type"
                 >
                   <option value="">Tous les types</option>
@@ -306,7 +328,7 @@ export default function Page() {
 
                 {filtreActif && (
                   <button
-                    onClick={() => { setFiltreVille(''); setFiltreType(''); }}
+                    onClick={() => { setFiltreVille(''); setFiltreType('');setDiffusion('');setRecherche(''); }}
                     className="px-3 py-1.5 text-sm border rounded hover:bg-gray-50"
                     data-testid="button-reinitialiser-filtres"
                   >
@@ -320,50 +342,43 @@ export default function Page() {
               <div className="card p-6 opacity-70">
                 {filtreActif ? (
                   <>
-                    Aucun bien {showSoldView ? 'vendu' : 'en vente'} ne correspond à ce filtre.{' '}
+                    Aucun bien {showSoldView ? 'vendu ou sous compromis' : 'en vente'} ne correspond à ce filtre.{' '}
                     <button
-                      onClick={() => { setFiltreVille(''); setFiltreType(''); }}
+                      onClick={() => { setFiltreVille(''); setFiltreType('');setDiffusion('');setRecherche(''); }}
                       className="underline hover:text-[#1F3B2C]"
                     >
                       Tout afficher
                     </button>
                   </>
                 ) : (
-                  <>Aucun bien {showSoldView ? 'vendu' : 'en vente'}.</>
+                  <>Aucun bien {showSoldView ? 'vendu ou sous compromis' : 'en vente'}.</>
                 )}
               </div>
             ) : (
               <div className="grid gap-4">
                 {filteredProperties.map((property, idx) => (
-                  <div key={property.id} className="card p-6" data-testid={`property-${property.id}`}>
-                    <div className="flex gap-4 justify-between items-start">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <h3 className="font-semibold text-lg">{propertyLabel(property)}</h3>
-                          {property.featured && (
-                            <span className="text-xs px-2 py-1 bg-yellow-100 text-yellow-800 rounded">
-                              À la une
-                            </span>
-                          )}
-                          {property.visible === false && (
-                            <span className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded">
-                              Masqué
-                            </span>
-                          )}
-                          {showSoldView && (
-                            <span className="text-xs px-2 py-1 bg-red-100 text-red-800 rounded font-semibold">
-                              {property.soldDate 
-                                ? `Vendu le ${new Date(property.soldDate).toLocaleDateString('fr-FR')}` 
-                                : 'Vendu'}
-                            </span>
-                          )}
+                  <div key={property.id} className="card p-3 sm:p-4 min-w-0" data-testid={`property-${property.id}`}>
+                    <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
+                      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5 flex-1 min-w-0">
+                      <Link href={`/admin/contenu/biens/${property.id}`} aria-label={'Voir la fiche '+referenceBienCourte(property.id)}>
+                        <MiniatureBien images={property.images} title={property.title}/>
+                      </Link>
+                      <div className="min-w-0 break-words">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1 text-xs">
+                          <strong className="text-sm tracking-wide">{referenceBienCourte(property.id)}</strong>
+                          {property.featured && <span className="px-2 py-1 bg-amber-50 text-amber-900 rounded">À la une</span>}
+                          <span className="px-2 py-1 rounded bg-slate-100">{property.visible===false?'Masqué':property.unlisted?'Lien uniquement':'Catalogue'}</span>
+                          {showSoldView ? <span className="px-2 py-1 rounded bg-[#19382b] text-white font-medium">
+                            {property.status==='UNDER_OFFER'?'Sous compromis':property.soldDate?'Vendu le '+new Date(property.soldDate).toLocaleDateString('fr-FR'):'Vendu'}
+                          </span>:property.status==='OFFER_RECEIVED' && <span className="px-2 py-1 rounded bg-amber-100">Offre reçue</span>}
                         </div>
-                        <div className="text-sm opacity-70 mb-2">
-                          Réf. {referenceBienCourte(property.id)} • {property.city} • {property.region} • {property.rooms} pièces • {property.surface} m²
+                        <Link className="font-semibold hover:underline leading-snug" href={`/admin/contenu/biens/${property.id}`}>{property.title||propertyLabel(property,{withPrice:false})}</Link>
+                        <div className="text-sm text-gray-600 mt-1">{[property.city,property.type,property.rooms?property.rooms+(property.rooms===1?' pièce':' pièces'):'',surfaceFr(property.surface)].filter(Boolean).join(' · ')}</div>
+                        <div className="text-base font-semibold text-[#765b30]">
+                          {property.priceOnRequest?'Prix sur demande':property.price?property.price.toLocaleString('fr-FR')+' €':'Prix non renseigné'}
                         </div>
-                        <div className="text-lg font-semibold text-[#B89C6D]">
-                          {property.price.toLocaleString('fr-FR')} €
-                        </div>
+                        {messages.has(property.id) && <Link className="inline-flex py-2 text-sm text-green-900 underline" data-testid={'demandes-'+property.id} href={'/admin/crm/acheteurs?bien='+encodeURIComponent(property.id)}>{messages.get(property.id)} message{messages.get(property.id)!>1?'s':''} · Leboncoin / SeLoger</Link>}
+                        {property.unlisted && property.visible!==false && <a className="block text-xs underline py-2" href={'/immobilier/biens/'+referenceBienCourte(property.id)} target="_blank" rel="noopener noreferrer">Ouvrir le lien privé ↗</a>}
                         {/* Indicateur de documents */}
                         {(() => {
                           const docsCount = [
@@ -389,20 +404,21 @@ export default function Page() {
                           return null;
                         })()}
                       </div>
-                      <div className="flex gap-2 items-start">
+                      </div>
+                      <div className="flex flex-wrap gap-2 items-center lg:justify-end border-t pt-2 lg:border-none lg:pt-0">
                         {/* Le réordonnancement est masqué dès qu'un filtre est
                             actif : moveProperty travaille sur la liste COMPLÈTE,
                             donc le déplacement resterait juste — mais échangerait
                             avec un voisin masqué, et rien ne bougerait à l'écran.
                             Un bouton qui a l'air cassé est pire qu'un bouton absent. */}
                         {!showSoldView && !filtreActif && (
-                          <div className="flex flex-col gap-1 mr-1">
+                          <div className="flex gap-1">
                             <button
                               onClick={() => moveProperty(property.id, 'up')}
                               disabled={idx === 0 || reordering}
                               title="Monter"
                               aria-label="Monter le bien"
-                              className="px-2 py-0.5 border rounded text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+                              className="w-10 min-h-11 border rounded text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
                               data-testid={`button-move-up-${property.id}`}
                             >
                               ↑
@@ -412,7 +428,7 @@ export default function Page() {
                               disabled={idx === filteredProperties.length - 1 || reordering}
                               title="Descendre"
                               aria-label="Descendre le bien"
-                              className="px-2 py-0.5 border rounded text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+                              className="w-10 min-h-11 border rounded text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
                               data-testid={`button-move-down-${property.id}`}
                             >
                               ↓
@@ -425,7 +441,7 @@ export default function Page() {
                             permettait pas. */}
                         <Link
                           href={`/admin/contenu/biens/${property.id}`}
-                          className="px-3 py-1 border border-gray-400 text-gray-700 rounded hover:bg-gray-100"
+                          className="inline-flex items-center min-h-11 px-3 text-sm border border-gray-400 text-gray-700 rounded hover:bg-gray-100"
                           data-testid={`button-view-${property.id}`}
                         >
                           Lecture
@@ -434,14 +450,14 @@ export default function Page() {
                           onClick={() => sendNotaireDraft(property)}
                           disabled={notaireBusy === property.id}
                           title="Créer un brouillon Gmail vers les notaires (avec les documents du bien)"
-                          className="px-3 py-1 border border-[#1F3B2C] text-[#1F3B2C] rounded hover:bg-[#1F3B2C] hover:text-white disabled:opacity-50"
+                          className="min-h-11 px-3 text-sm border border-[#1F3B2C] text-[#1F3B2C] rounded hover:bg-[#1F3B2C] hover:text-white disabled:opacity-50"
                           data-testid={`button-notaire-draft-${property.id}`}
                         >
                           {notaireBusy === property.id ? '…' : 'Notaires'}
                         </button>
                         <button
                           onClick={() => ouvrirEdition(property)}
-                          className="px-3 py-1 border border-[#B89C6D] text-[#B89C6D] rounded hover:bg-[#B89C6D] hover:text-white"
+                          className="min-h-11 px-3 text-sm bg-[#19382b] text-white rounded"
                           data-testid={`button-edit-${property.id}`}
                         >
                           Modifier

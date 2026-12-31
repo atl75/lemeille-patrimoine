@@ -1,4 +1,6 @@
 "use client";
+import { DemandesPortails } from '@/components/admin/DemandesPortails';
+import { portail,referencePortail } from '@/lib/demandesPortails';
 import { JourVendeurs, FicheSuivi, type Ligne } from '@/components/SuiviVendeurs';
 import { actionVendeur, vendeur, type Bilan } from '@/lib/suiviVendeur';
 import { referenceBienCourte } from '@/lib/referenceBienCourte';
@@ -113,6 +115,13 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
   const [mandatLeadId, setMandatLeadId] = useState<string | null>(null);
   const [creatingMandat, setCreatingMandat] = useState<string | null>(null);
   // Filtres de recherche
+  const [filtreAnnonce,setFiltreAnnonce]=useState('');
+  useEffect(()=>{
+    if(role!=='ACHETEUR')return;
+    const params=new URLSearchParams(location.search);
+    if(params.get('bien'))setFiltreAnnonce('bien:'+params.get('bien'));
+    else if(params.get('portail')==='attente')setFiltreAnnonce('attente');
+  },[role]);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterPriority, setFilterPriority] = useState<'all' | 'hot' | 'warm' | 'cold'>('all');
@@ -752,11 +761,15 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
     // Page dédiée à un rôle : ne montre que les leads immobilier de ce rôle.
     if ((l.category || 'immobilier') !== 'immobilier') return false;
     if ((l.role || 'ACHETEUR') !== role) return false;
+    if(role==='ACHETEUR' && filtreAnnonce){
+      if(!portail(l))return false;
+      if(filtreAnnonce==='attente'?!!l.interestPropertyId:filtreAnnonce.startsWith('bien:')?l.interestPropertyId!==filtreAnnonce.slice(5):l.source!==filtreAnnonce)return false;
+    }
     if (filterStatus !== 'all' && (l.status || 'new') !== filterStatus) return false;
     if (filterPriority !== 'all' && (l.priority || '') !== filterPriority) return false;
     if (followUpOnly && !aTraiter(l)) return false;
     if (q) {
-      const hay = [l.firstName, l.lastName, l.email, l.phone, l.address, l.topic, l.message].filter(Boolean).join(' ').toLowerCase();
+      const hay = [l.firstName, l.lastName, l.email, l.phone, l.address, l.topic, l.message,referencePortail(l),referenceBienCourte(l.interestPropertyId)].filter(Boolean).join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -768,22 +781,11 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
     return acc;
   }, {} as Record<string, number>);
 
-  const byStatus = leads.reduce((acc, l) => {
-    const status = l.status || 'new';
-    acc[status] = (acc[status] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-
-  const byCategory = leads.reduce((acc, l) => {
-    const category = l.category || 'immobilier';
-    acc[category] = (acc[category] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-
   return (
     <AdminShell title={`CRM — ${roleLabel}`}>
       <Breadcrumb items={[{label:"Accueil", href:"/"},{label:"Administration", href:"/admin"},{label:"CRM", href:"/admin/crm"},{label:roleLabel}]} />
       
+      {role==='ACHETEUR' && !loading && !erreurLeads && <DemandesPortails leads={leads} biens={properties} reload={fetchLeads} filtre={filtreAnnonce} setFiltre={setFiltreAnnonce}/>}
       {erreurLeads && <p role="alert" className="card p-4 mb-4">Contacts indisponibles. <button className="underline" onClick={fetchLeads}>Réessayer</button></p>}
       {role==='VENDEUR' && !loading && bilan?.dossiers.some(d=>!actions.has(d.id)) &&
         <p role="status" className="mb-3 p-3 bg-amber-50 rounded">Nouvelles fiches disponibles. <button className="underline" onClick={fetchLeads}>Actualiser les contacts</button></p>}
@@ -793,34 +795,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
       )}
       <div className="card p-4 sm:p-6 mb-4">
         <div className="flex flex-wrap gap-4 items-center justify-between mb-4">
-          {role==='VENDEUR' ? <h2 className="luxe text-xl">Fiches vendeurs · {byRole.VENDEUR || 0}</h2> :
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-3 flex-1">
-            <div className="p-3 bg-black/5 rounded">
-              <div className="text-sm opacity-70">Total</div>
-              <div className="text-2xl font-semibold">{leads.length}</div>
-            </div>
-            <div className="p-3 bg-blue-50 rounded border border-blue-200">
-              <div className="text-sm text-blue-700">🏠 Immobilier</div>
-              <div className="text-2xl font-semibold text-blue-700">{byCategory.immobilier || 0}</div>
-            </div>
-            <div className="p-3 bg-purple-50 rounded border border-purple-200">
-              <div className="text-sm text-purple-700">💼 Patrimoine</div>
-              <div className="text-2xl font-semibold text-purple-700">{byCategory.patrimoine || 0}</div>
-            </div>
-            <div className="p-3 bg-teal-50 rounded border border-teal-200">
-              <div className="text-sm text-teal-700">🔑 Acheteurs</div>
-              <div className="text-2xl font-semibold text-teal-700">{byRole.ACHETEUR || 0}</div>
-            </div>
-            <div className="p-3 bg-amber-50 rounded border border-amber-200">
-              <div className="text-sm text-amber-700">🏷️ Vendeurs</div>
-              <div className="text-2xl font-semibold text-amber-700">{byRole.VENDEUR || 0}</div>
-            </div>
-            <div className="p-3 bg-green-50 rounded border border-green-200">
-              <div className="text-sm text-green-700">Nouveaux</div>
-              <div className="text-2xl font-semibold text-green-700">{byStatus.new || 0}</div>
-            </div>
-          </div>}
-
+          <h2 className="luxe text-xl">{role==='VENDEUR'?'Fiches vendeurs':'Fiches acheteurs'} · {filteredLeads.length} sur {byRole[role]||0}</h2>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-lg border overflow-hidden text-sm" role="group" aria-label="Vue">
               <button type="button" onClick={() => setView('list')} className={`px-3 py-1.5 ${view === 'list' ? 'bg-[#1F3B2C] text-white' : 'bg-white hover:bg-black/5'}`} data-testid="view-list">Liste</button>
@@ -1270,6 +1245,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                     </div>
                   )}
 
+                  {portail(lead) && lead.interestPropertyId && lead.statutRapprochement && <p className="text-xs mb-2 text-[#315947]">Rattachement · {lead.statutRapprochement==='manuel'?'confirmé manuellement':lead.statutRapprochement}</p>}
                   {/* Résumé acheteur : catégorie recherchée + bien précis d'intérêt */}
                   {(lead.category || 'immobilier') === 'immobilier' && (lead.role || 'ACHETEUR') === 'ACHETEUR' && (lead.buyerSegment || lead.interestPropertyId) && (
                     <div className="mb-2 text-sm flex items-center gap-2 flex-wrap">
@@ -1282,7 +1258,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                           <span className="opacity-80">
                             <span className="font-medium text-teal-700">🎯 Bien visé :</span>{' '}
                             {b ? (
-                              <a href={`/immobilier/biens/${referenceBienCourte(b.id)}`} target="_blank" rel="noopener noreferrer" className="underline">{b.title || referenceBienCourte(b.id)}{b.city ? ` — ${b.city}` : ''}</a>
+                              <a href={`/admin/contenu/biens/${b.id}`} target="_blank" rel="noopener noreferrer" className="underline">{referenceBienCourte(b.id)} · {b.title || b.city}{b.city ? ` — ${b.city}` : ''}</a>
                             ) : lead.interestPropertyId}
                           </span>
                         );
@@ -1323,9 +1299,9 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                         <select className="input text-sm" value={buyerForm.interestPropertyId} onChange={e => setBuyerForm({ ...buyerForm, interestPropertyId: e.target.value })}>
                           <option value="">Bien précis — aucun</option>
                           {properties
-                            .filter((p: any) => p.visible !== false && !p.sold && p.status !== 'SOLD')
+                            .filter((p: any) => p.id===lead.interestPropertyId || (p.visible !== false && !p.sold && p.status !== 'SOLD'))
                             .map((p: any) => (
-                              <option key={p.id} value={p.id}>{p.title || p.id}{p.city ? ` — ${p.city}` : ''}</option>
+                              <option key={p.id} value={p.id}>{referenceBienCourte(p.id)} · {p.title || p.city}{p.city ? ` — ${p.city}` : ''}</option>
                             ))}
                         </select>
                       </div>

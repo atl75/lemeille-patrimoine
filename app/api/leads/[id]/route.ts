@@ -23,6 +23,9 @@ export async function PATCH(
       leads[leadIndex] = {
         ...leads[leadIndex],
         ...updates,
+        annonceMail: leads[leadIndex].annonceMail,
+        emailMessageId: leads[leadIndex].emailMessageId,
+        statutRapprochement: Object.hasOwn(updates,'interestPropertyId') && updates.interestPropertyId!==leads[leadIndex].interestPropertyId ? 'manuel' : leads[leadIndex].statutRapprochement,
         suiviVendeur: leads[leadIndex].suiviVendeur, // Écriture versionnée dédiée.
         notificationSuivi: leads[leadIndex].notificationSuivi, // Suivi serveur, jamais une saisie CRM.
         id, // S'assurer que l'ID ne change pas

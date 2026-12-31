@@ -66,6 +66,9 @@ export type Lead = {
   buyerCriteria?: { budgetMin?: number; budgetMax?: number; sector?: string; type?: string; roomsMin?: number; surfaceMin?: number };
   buyerSegment?: 'ANCIEN' | 'DEFISCALISATION';
   interestPropertyId?: string;
+  annonceMail?: import('./demandesPortails.ts').AnnonceMail;
+  emailMessageId?: string;
+  statutRapprochement?: string;
   priority?: 'hot' | 'warm' | 'cold' | null;
 };
 

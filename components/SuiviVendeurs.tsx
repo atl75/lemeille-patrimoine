@@ -39,10 +39,10 @@ export function IndicateursVendeurs({detail=false}:{detail?:boolean}) {
     </div>
     {b && !erreur && detail && <>
       <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 my-4">
-        {Object.entries({Vendeurs:b.vendeurs,'Appels notés':b.appels,'Visites réalisées':b.visites,'Avis remis':b.avis,'Vendeurs relancés':b.relances,'Mandats signés':b.signes,'Biens vendus':b.ventes}).map(([k,v])=>
+        {Object.entries({Vendeurs:b.vendeurs,'Appels notés':b.appels,'Visites réalisées':b.visites,'Avis remis':b.avis,'Vendeurs relancés':b.relances,'Signés reliés':b.signes,'Biens vendus':b.ventes}).map(([k,v])=>
           <div className="rounded-lg bg-[#f4f1eb] px-3 py-3" key={k}><strong className="block text-2xl">{v}</strong><span className="text-sm">{k}</span></div>)}
       </div>
-      <p className="text-xs leading-relaxed">Toutes périodes. Les étapes sont comptées par vendeur avec une date renseignée. Les mandats signés dans le registre et les biens vendus sont comptés une seule fois, même en cas de copropriété. Seuls les biens reliés au CRM sont inclus.</p>
+      <p className="text-xs leading-relaxed">Registre complet · {b.registre} mandat{b.registre!==1?'s':''} signé{b.registre!==1?'s':''} dont {b.signes} relié{b.signes!==1?'s':''} au CRM. Toutes périodes. Les étapes sont comptées par vendeur avec une date renseignée. Les mandats signés dans le registre et les biens vendus sont comptés une seule fois, même en cas de copropriété. Seuls les biens reliés au CRM sont inclus.</p>
       {b.origines.length>0 && <details className="mt-3 border-t">
         <summary className="py-3 text-sm font-semibold cursor-pointer">Résultats par origine</summary>
         <p className="mb-3 text-xs">Chaque ligne compte des vendeurs. Deux propriétaires du même bien peuvent donc partager un seul mandat.</p>
