@@ -7,7 +7,7 @@ import {preparerLead} from '../lib/leadIntake.ts';
 const now=Date.parse('2026-03-29T12:00:00Z');
 const h=3600000;
 const iso=(delta:number)=>new Date(now+h*delta).toISOString();
-const l:Lead={id:'a',role:'VENDEUR',createdAt:iso(-24),status:'new',lastActivityAt:iso(0)};
+const l:Lead={id:'a',email:'',role:'VENDEUR',createdAt:iso(-24),status:'new',lastActivityAt:iso(0)};
 const action=(x:Partial<Lead>)=>actionVendeur({...l,...x},[],now);
 const p={id:'P',sellerLeadIds:['a','b']};
 const m={id:'M',propertyId:'P',mandateSignStatus:'SIGNED'};
@@ -62,4 +62,10 @@ test('validation chronologique et dates saisies',()=>{
 test('aucune injection de jalons depuis une nouvelle demande',()=>{
   const payload={topic:'Vendre',consent:true,phone:'0600000000',suiviVendeur:{version:1,visite:iso(0)}};
   for(const admin of [true,false]) assert.equal(preparerLead(payload,admin,'a',iso(0)).suiviVendeur,undefined);
+});
+test('origine du vendeur : séparer les fiches des mandats et ignorer les textes libres',()=>{
+  const leads=[{...l,meta:{origine:'Flyer vendeurs'}},{...l,id:'b',meta:{origine:'Saisie privée'}}];
+  const b=bilanVendeurs(leads,[p],[m],now);
+  assert.equal(b.resume.signes,1);
+  assert.deepEqual(b.resume.origines.map(o=>[o.origine,o.avecMandat]),[['Flyer vendeurs',1],['Autre origine',1]]);
 });

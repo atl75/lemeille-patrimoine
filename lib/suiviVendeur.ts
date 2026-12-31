@@ -1,3 +1,4 @@
+import { originesEstimation } from './origineEstimation.ts';
 import type { Lead } from './typesLead.ts';
 
 const h = 3_600_000;
@@ -103,7 +104,20 @@ export function bilanVendeurs(leads: Lead[], biens: Bien[], mandats: Mandat[], n
   const dossiers=vendeurs.map(l=>({id:l.id,biens:liens.get(l.id)||[]}));
   const ids=new Set(dossiers.flatMap(d=>d.biens.map(b=>b.id)));
   const actions=vendeurs.map((l,i)=>actionVendeur(l,dossiers[i].biens,now));
+  // Une fiche vendeur par canal. Aucun nom, paramètre de campagne libre ou courriel.
+  const canaux=new Map<string,{origine:string; fiches:number; visites:number; avis:number; avecMandat:number}>();
+  vendeurs.forEach((l,i)=>{
+    const origine=originesEstimation.find(o=>o===l.meta?.origine) ||
+      (l.source==='estimation-immobilier'?'Estimation en ligne':l.source==='contact-form'?'Formulaire de contact':l.source==='manual'?'Saisie manuelle':'Autre origine');
+    const ligne=canaux.get(origine) || {origine,fiches:0,visites:0,avis:0,avecMandat:0};
+    ligne.fiches++;
+    if(l.suiviVendeur?.visite) ligne.visites++;
+    if(l.suiviVendeur?.avis) ligne.avis++;
+    if(dossiers[i].biens.some(p=>p.signe)) ligne.avecMandat++;
+    canaux.set(origine,ligne);
+  });
   const resume={
+    origines:[...canaux.values()].sort((a,b)=>b.avecMandat-a.avecMandat || b.fiches-a.fiches),
     vendeurs:vendeurs.length, appels:vendeurs.filter(l=>l.suiviVendeur?.appel).length,
     visites:vendeurs.filter(l=>l.suiviVendeur?.visite).length, avis:vendeurs.filter(l=>l.suiviVendeur?.avis).length,
     relances:vendeurs.filter(l=>l.suiviVendeur?.relance).length,

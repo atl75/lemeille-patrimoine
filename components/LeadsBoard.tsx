@@ -169,6 +169,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
   const [erreurLiens,setErreurLiens]=useState(false);
   const [erreurLeads,setErreurLeads]=useState(false);
   const [now,setNow]=useState(0);
+  const [actualisation,setActualisation]=useState(0);
   useEffect(()=>{
     if(role!=='VENDEUR')return;
     let actif=true;
@@ -186,7 +187,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
     const retour=()=>{if(!document.hidden)actualiser();};
     document.addEventListener('visibilitychange',retour);
     return ()=>{actif=false;clearInterval(timer);document.removeEventListener('visibilitychange',retour);};
-  },[role]);
+  },[role,actualisation]);
 
   const fetchLeads = () => {
     fetch('/api/leads',{cache:'no-store'})
@@ -403,7 +404,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ leadId: lead.id }),
       });
-      if (res.ok) { await refreshProperties(); setLinkPropertyId(''); }
+      if (res.ok) { await refreshProperties(); setActualisation(n=>n+1); setLinkPropertyId(''); }
       else toast('Erreur lors de la liaison du bien.');
     } catch { toast('Erreur réseau.'); }
   };
@@ -414,7 +415,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
         method: 'DELETE', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ leadId }),
       });
-      if (res.ok) await refreshProperties();
+      if (res.ok) {await refreshProperties(); setActualisation(n=>n+1);}
     } catch { /* silencieux */ }
   };
 
@@ -727,7 +728,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
   );
 
   const liens=new Map(bilan?.dossiers.map(d=>[d.id,d.biens] as const));
-  const actions=new Map(sortedLeads.filter(vendeur).map(l=>[l.id,actionVendeur(l,liens.get(l.id)||[],now)] as const));
+  const actions=new Map((role==='VENDEUR'?sortedLeads.filter(vendeur):[]).map(l=>[l.id,actionVendeur(l,liens.get(l.id)||[],now)] as const));
   const lignes:Ligne[]=[];
   if(role==='VENDEUR') for(const l of sortedLeads){
     const a=actions.get(l.id);

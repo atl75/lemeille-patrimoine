@@ -715,7 +715,7 @@ export default function Page(){
                 .map(([status, count]) => (
                   <div key={status} className="flex justify-between items-center p-3 bg-gray-100 rounded">
                     <span className="text-sm text-gray-700 capitalize">
-                      {status === 'new' ? 'Nouveau' : status === 'contacted' ? 'Contacté' : status === 'qualified' ? 'Qualifié' : status === 'closed' ? 'Fermé' : status}
+                      {status === 'new' ? 'Nouveau' : status === 'contacted' ? 'Contacté' : status === 'qualified' ? 'Qualifié' : status === 'closed' ? 'Fermé' : status === 'mandate' ? 'Mandat déclaré' : status === 'estimation' ? 'Estimation' : status}
                     </span>
                     <span className="font-semibold text-gray-900">{count}</span>
                   </div>

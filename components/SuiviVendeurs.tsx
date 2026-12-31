@@ -43,6 +43,14 @@ export function IndicateursVendeurs({detail=false}:{detail?:boolean}) {
           <div className="rounded-lg bg-[#f4f1eb] px-3 py-3" key={k}><strong className="block text-2xl">{v}</strong><span className="text-sm">{k}</span></div>)}
       </div>
       <p className="text-xs leading-relaxed">Toutes périodes. Les étapes sont comptées par vendeur avec une date renseignée. Les mandats signés dans le registre et les biens vendus sont comptés une seule fois, même en cas de copropriété. Seuls les biens reliés au CRM sont inclus.</p>
+      {b.origines.length>0 && <details className="mt-3 border-t">
+        <summary className="py-3 text-sm font-semibold cursor-pointer">Résultats par origine</summary>
+        <p className="mb-3 text-xs">Chaque ligne compte des vendeurs. Deux propriétaires du même bien peuvent donc partager un seul mandat.</p>
+        {b.origines.map(o=><div key={o.origine} className="py-2 border-t text-sm flex flex-wrap gap-2 justify-between">
+          <strong>{o.origine}</strong>
+          <span>{o.fiches} fiche{o.fiches!==1?'s':''} · {o.visites} visite{o.visites!==1?'s':''} · {o.avis} avis remis · {o.avecMandat} avec mandat signé</span>
+        </div>)}
+      </details>}
     </>}
   </section>;
 }
@@ -50,9 +58,12 @@ export function IndicateursVendeurs({detail=false}:{detail?:boolean}) {
 export type Ligne = { l:Lead; a:ActionVendeur };
 export function JourVendeurs({lignes,ouvrir}:{lignes:Ligne[];ouvrir:(id:string)=>void}) {
   const [toutes,setToutes]=useState(false);
+  useEffect(()=>{
+    if(location.hash==='#jour') document.getElementById('jour')?.scrollIntoView({block:'start'});
+  },[]);
   const prioritaires=lignes.filter(({a})=>a.niveau!=='prevu');
   const liste=toutes?lignes:prioritaires;
-  return <section id="jour" className="card mb-4 scroll-mt-24 overflow-hidden" data-testid="jour-vendeurs">
+  return <section id="jour" className="card p-0 mb-4 scroll-mt-24 overflow-hidden" data-testid="jour-vendeurs">
     <div className="bg-[#1f3b2c] px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-white">
       <div>
         <p className="text-xs uppercase tracking-widest text-[#eee1c8] mb-1">Vendeurs · {new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</p>
@@ -97,7 +108,7 @@ export function FicheSuivi({lead,liens,action,saved}:{lead:Lead;liens:Lien[];act
     const next={...dates,[c]:val};
     if(c==='avis' && !dates.relance && (!dates.prochaine || (dates.avis && Date.parse(dates.prochaine)===Date.parse(dates.avis)+48*3600_000)) && val)
       next.prochaine=new Date(Date.parse(val)+48*3600_000).toISOString();
-    if(c==='relance' && val && !dates.relance) delete next.prochaine;
+    if(c==='relance' && val && next.prochaine && (!dates.relance || next.prochaine<=val)) delete next.prochaine;
     if(c==='avis' && !val && dates.avis && next.prochaine && Date.parse(next.prochaine)===Date.parse(dates.avis)+48*3600_000) delete next.prochaine;
     setDates(next);setModifie(true);setErreur('');
   }
@@ -136,7 +147,7 @@ export function FicheSuivi({lead,liens,action,saved}:{lead:Lead;liens:Lien[];act
           </div>
         </div>)}
       </div>
-      <p className="text-xs mt-3 leading-relaxed">Indiquez les visites réellement effectuées. Une relance à 48 h est proposée après la remise de l’avis. Ajustez ou effacez cette date pour annuler le rappel. Aucun message ne sera envoyé.</p>
+      <p className="text-xs mt-3 leading-relaxed">Indiquez les visites réellement effectuées. Une relance à 48 h est proposée après la remise de l’avis. Modifiez cette date ou effacez-la pour annuler le rappel. Aucun message ne sera envoyé.</p>
       {erreur && <p role="alert" className="text-red-800 text-sm mt-2">{erreur}</p>}
       <button type="button" disabled={!modifie || busy} className="mt-3 min-h-11 bg-[#1f3b2c] text-white rounded px-4 disabled:opacity-50" onClick={enregistrer} data-testid="enregistrer-suivi">{busy?'Enregistrement…':'Enregistrer le suivi'}</button>
     </fieldset>}
