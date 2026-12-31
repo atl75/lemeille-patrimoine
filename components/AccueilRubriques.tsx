@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { ArrowRight, Phone } from 'lucide-react';
 import { TRANSACTION, INGENIERIE } from '@/lib/rubriques';
 
-const panneau = 'relative isolate flex flex-col justify-end overflow-hidden bg-luxe px-5 pb-4 pt-12 sm:px-7 md:min-h-[420px] md:pb-7 lg:px-9';
-const titre = 'font-serif text-[1.65rem] leading-[1.1] text-white text-balance md:text-3xl lg:text-4xl md:max-w-[10em]';
+const panneau = 'relative isolate flex flex-col justify-end overflow-hidden bg-luxe px-5 pb-4 pt-12 max-[360px]:pt-4 sm:px-7 md:min-h-[420px] md:pb-7 lg:px-9';
+const titre = 'font-serif text-[1.65rem] max-[360px]:text-[1.35rem] leading-[1.1] text-white text-balance md:text-3xl lg:text-4xl md:max-w-[10em]';
 const description = 'mt-3 text-sm text-cream leading-relaxed md:text-base md:min-h-[4.875rem]';
 const liens = 'mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 md:mt-6';
 const lien = 'inline-flex min-h-11 items-center gap-2 text-sm text-white hover:underline underline-offset-4';
@@ -21,8 +21,8 @@ function Fond({ image }: { image: string }) {
 
 export default function AccueilRubriques({ photo }: { photo?: string }) {
   return (
-    <div className="container py-4 md:py-7">
-      <h1 className="luxe text-center text-2xl md:text-4xl mb-4 md:mb-6">Agence immobilière à Rouen</h1>
+    <div className="container py-4 max-[360px]:py-2 md:py-7">
+      <h1 className="luxe text-center text-2xl max-[360px]:text-xl max-[360px]:mb-2 md:text-4xl mb-4 md:mb-6">Agence immobilière à Rouen</h1>
       <div className="grid gap-3 md:grid-cols-2 md:gap-5">
         <section aria-labelledby="titre-transaction" className={panneau}>
           <Fond image={photo || "/hero-normandie.jpg"} />

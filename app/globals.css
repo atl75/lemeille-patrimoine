@@ -86,6 +86,14 @@ body{ color:var(--ink); }
   .consent-notice { display: flex; align-items: center; justify-content: center; gap: 24px; }
   .consent-notice > div { margin-top: 0; flex-shrink: 0; }
 }
+/* L'ancre d'estimation doit aussi laisser voir la surface sur un portable. */
+@media (min-width: 768px) {
+  #estimation > section.container { padding-top: 24px; }
+  #estimation > section.container > header { max-width: 48rem; margin: 0 auto 20px; }
+  #estimation > section.container > header h2 { font-size: 2rem; }
+  #estimation > section.container > header .rule-gold { display: none; }
+  #estimation > section.container > header p { margin-top: 8px; color: #385344; }
+}
 @media (max-width: 767px) {
   #estimation > section.container { padding-top: 12px; padding-bottom: 32px; }
   #estimation > section.container > header { margin-bottom: 14px; }
