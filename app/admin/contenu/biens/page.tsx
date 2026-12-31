@@ -289,7 +289,7 @@ export default function Page() {
                 {/* « vendu » s'accorde, « en vente » est invariable : le
                     pluriel était collé aux deux et donnait « en ventes ». */}
                 {filteredProperties.length} bien{filteredProperties.length > 1 ? 's' : ''}{' '}
-                {showSoldView ? 'en vente conclue ou sous compromis' : 'en vente'}
+                {showSoldView ? (filteredProperties.length===1?'vendu ou sous compromis':'vendus ou sous compromis') : 'en vente'}
                 {filtreActif && (
                   <span className="ml-2 text-sm font-normal opacity-70">sur {avantFiltres}</span>
                 )}
@@ -378,7 +378,7 @@ export default function Page() {
                           {property.priceOnRequest?'Prix sur demande':property.price?property.price.toLocaleString('fr-FR')+' €':'Prix non renseigné'}
                         </div>
                         {messages.has(property.id) && <Link className="inline-flex py-2 text-sm text-green-900 underline" data-testid={'demandes-'+property.id} href={'/admin/crm/acheteurs?bien='+encodeURIComponent(property.id)}>{messages.get(property.id)} message{messages.get(property.id)!>1?'s':''} · Leboncoin / SeLoger</Link>}
-                        {property.unlisted && property.visible!==false && <a className="block text-xs underline py-2" href={'/immobilier/biens/'+referenceBienCourte(property.id)} target="_blank" rel="noopener noreferrer">Ouvrir le lien privé ↗</a>}
+                        {property.unlisted && property.visible!==false && <a className="block text-xs underline py-2" href={'/immobilier/biens/'+referenceBienCourte(property.id)} target="_blank" rel="noopener noreferrer">Ouvrir la fiche hors catalogue ↗</a>}
                         {/* Indicateur de documents */}
                         {(() => {
                           const docsCount = [

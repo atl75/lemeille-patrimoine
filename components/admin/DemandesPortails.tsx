@@ -30,7 +30,7 @@ export function AccesDemandes(){
 }
 
 type Groupe=ReturnType<typeof groupesPortails>[number];
-function Choix({g,biens,reload}:{g:Groupe;biens:Bien[];reload:()=>void}){
+function Choix({g,biens,reload,contacts}:{g:Groupe;biens:Bien[];reload:()=>void;contacts:Lead[]}){
   const [id,setId]=useState(g.propositions.length===1?g.propositions[0]:'');
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -47,7 +47,16 @@ function Choix({g,biens,reload}:{g:Groupe;biens:Bien[];reload:()=>void}){
   }
   return <div className="py-4 grid md:grid-cols-2 gap-3 text-sm">
     <div className="min-w-0 break-words"><strong>{g.source==='seloger'?'SeLoger':'Leboncoin'} {g.ref?' · '+g.ref:''} · {g.messages} message{g.messages>1?'s':''}</strong>
-      <p className="mt-1">{g.topic}</p><p className="text-[#805715] mt-1">{g.motif}</p></div>
+      <p className="mt-1">{g.topic}</p><p className="text-[#805715] mt-1">{g.motif}</p>
+      <details className="mt-2">
+        <summary className="cursor-pointer py-2 underline">Voir les contacts et les dates</summary>
+        {contacts.map(l=><div key={l.id} className="mt-2 border-l-2 pl-3">
+          <strong>{[l.firstName,l.lastName].filter(Boolean).join(' ') || l.email || l.phone || 'Contact sans nom'}</strong>
+          <p>Importé le {new Date(l.createdAt).toLocaleDateString('fr-FR')}</p>
+          {l.message && <p className="my-1 whitespace-pre-line">{l.message}</p>}
+          {l.emailMessageId && /^[a-f0-9]{10,28}$/i.test(l.emailMessageId) && <a className="underline inline-block py-2" href={'https://mail.google.com/mail/#all/'+l.emailMessageId} target="_blank" rel="noopener noreferrer">Ouvrir le mail dans Gmail ↗</a>}
+        </div>)}
+      </details></div>
     <div className="min-w-0">
       <select className="input w-full min-h-11 text-sm" aria-label="Bien à rattacher" value={id} onChange={e=>setId(e.target.value)}>
         <option value="">Choisir un bien</option>
@@ -73,15 +82,15 @@ export function DemandesPortails({leads,biens,reload,filtre,setFiltre}:{leads:Le
       <h2 className="luxe text-xl">Demandes par annonce</h2>
       <select className="input text-sm max-w-full !w-full md:!w-96 min-h-11" aria-label="Filtrer par annonce" value={filtre} onChange={e=>setFiltre(e.target.value)}>
         <option value="">Tous les acheteurs</option>
-        <option value="attente">À vérifier · {compte.sansLien} messages</option>
+        <option value="attente">À vérifier · {compte.sansLien} message{compte.sansLien!==1?'s':''}</option>
         <option value="leboncoin">Leboncoin</option><option value="seloger">SeLoger</option>
         {compte.parBien.map(g=>{const p=biens.find(b=>b.id===g.id);return <option value={'bien:'+g.id} key={g.id}>{referenceBienCourte(g.id)} · {p?propertyLabel(p):'Bien indisponible'} · {g.total} message(s)</option>})}
       </select>
     </div>
-    {filtre!=='attente' && compte.sansLien>0 && <button className="text-sm underline min-h-11 text-left" onClick={()=>setFiltre('attente')}>Vérifier les {compte.sansLien} messages sans bien</button>}
+    {filtre!=='attente' && compte.sansLien>0 && <button className="text-sm underline min-h-11 text-left" onClick={()=>setFiltre('attente')}>Vérifier {compte.sansLien===1?'le message':'les '+compte.sansLien+' messages'} sans bien</button>}
     {filtre==='attente' && <>
       <p className="text-sm mt-2">Les messages d’une même annonce sont regroupés. Vérifiez le bien avant de confirmer. Les fiches en double restent conservées.</p>
-      <div className="divide-y">{groupes.slice(0,limite).map(g=><Choix key={g.ids.join(',')+g.propositions.join(',')} g={g} biens={biens} reload={reload}/>)}</div>
+      <div className="divide-y">{groupes.slice(0,limite).map(g=><Choix key={g.ids.join(',')+g.propositions.join(',')} g={g} biens={biens} reload={reload} contacts={leads.filter(l=>g.ids.includes(l.id))}/>)}</div>
       {groupes.length>limite && <button className="btn min-h-11" onClick={()=>setLimite(n=>n+6)}>Afficher davantage</button>}
       {!groupes.length && <p className="py-3">Toutes les demandes sont rattachées.</p>}
     </>}

@@ -803,11 +803,11 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
             </div>
             <button
               onClick={() => setShowForm(!showForm)}
-              className="btn-gold flex items-center gap-2"
+              className="btn-gold flex items-center gap-2 min-h-11 rounded-lg px-3 text-sm"
               data-testid="button-add-lead"
             >
               {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-              {showForm ? 'Annuler' : 'Ajouter un lead'}
+              {showForm ? 'Annuler' : 'Ajouter un contact'}
             </button>
           </div>
         </div>
