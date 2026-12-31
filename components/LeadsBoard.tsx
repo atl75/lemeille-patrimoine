@@ -1,4 +1,6 @@
 "use client";
+import { JourVendeurs, FicheSuivi, type Ligne } from '@/components/SuiviVendeurs';
+import { actionVendeur, vendeur, type Bilan } from '@/lib/suiviVendeur';
 import { referenceBienCourte } from '@/lib/referenceBienCourte';
 import AdminShell from "@/components/AdminShell";
 import { useToast } from "@/components/Toast";
@@ -112,7 +114,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
   const [creatingMandat, setCreatingMandat] = useState<string | null>(null);
   // Filtres de recherche
   const [search, setSearch] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'new' | 'contacted' | 'qualified' | 'closed'>('all');
+  const [filterStatus, setFilterStatus] = useState('all');
   const [filterPriority, setFilterPriority] = useState<'all' | 'hot' | 'warm' | 'cold'>('all');
   const [followUpOnly, setFollowUpOnly] = useState(false);
 
@@ -120,7 +122,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
   const [dragLeadId, setDragLeadId] = useState<string | null>(null);
 
   const STATUS_LABELS: Record<string, string> = { new: 'Nouveau', contacted: 'Contacté', qualified: 'Qualifié', closed: 'Fermé', estimation: 'Estimation', mandate: 'Mandat pris' };
-  const pipelineCols = role === 'VENDEUR' ? ['new', 'contacted', 'estimation', 'mandate'] : ['new', 'contacted', 'qualified', 'closed'];
+  const pipelineCols = role === 'VENDEUR' ? ['new', 'contacted', 'qualified', 'estimation', 'mandate', 'closed'] : ['new', 'contacted', 'qualified', 'closed'];
 
   // Déplace un lead dans le pipeline (change son statut ; optimiste + PATCH).
   const changeStatus = async (leadId: string, status: string) => {
@@ -163,15 +165,40 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
   const refreshProperties = () =>
     fetch('/api/properties').then(r => r.json()).then(d => setProperties(Array.isArray(d) ? d : [])).catch(() => {});
 
+  const [bilan,setBilan]=useState<Bilan|null>(null);
+  const [erreurLiens,setErreurLiens]=useState(false);
+  const [erreurLeads,setErreurLeads]=useState(false);
+  const [now,setNow]=useState(0);
+  useEffect(()=>{
+    if(role!=='VENDEUR')return;
+    let actif=true;
+    async function actualiser(){
+      setNow(Date.now());
+      try{
+        const r=await fetch('/api/suivi-vendeurs',{cache:'no-store'});
+        if(!r.ok)throw Error();
+        const b=await r.json();
+        if(actif){setBilan(b);setErreurLiens(false);}
+      }catch{if(actif)setErreurLiens(true);}
+    }
+    actualiser();
+    const timer=setInterval(()=>{if(!document.hidden)actualiser();},60_000);
+    const retour=()=>{if(!document.hidden)actualiser();};
+    document.addEventListener('visibilitychange',retour);
+    return ()=>{actif=false;clearInterval(timer);document.removeEventListener('visibilitychange',retour);};
+  },[role]);
+
   const fetchLeads = () => {
-    fetch('/api/leads')
-      .then(r => r.json())
+    fetch('/api/leads',{cache:'no-store'})
+      .then(r => {if(!r.ok)throw Error();return r.json();})
       .then(data => {
-        setLeads(Array.isArray(data) ? data : []);
+        if(!Array.isArray(data))throw Error();
+        setErreurLeads(false);
+        setLeads(data);
         setLoading(false);
       })
       .catch(() => {
-        setLeads([]);
+        setErreurLeads(true);
         setLoading(false);
       });
   };
@@ -699,6 +726,26 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
     new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 
+  const liens=new Map(bilan?.dossiers.map(d=>[d.id,d.biens] as const));
+  const actions=new Map(sortedLeads.filter(vendeur).map(l=>[l.id,actionVendeur(l,liens.get(l.id)||[],now)] as const));
+  const lignes:Ligne[]=[];
+  if(role==='VENDEUR') for(const l of sortedLeads){
+    const a=actions.get(l.id);
+    if(a)lignes.push({l,a});
+  }
+  const niveaux={retard:0,urgent:1,jour:2,prevu:3};
+  lignes.sort((x,y)=>niveaux[x.a.niveau]-niveaux[y.a.niveau] || x.a.limite-y.a.limite);
+  function aTraiter(l:Lead){
+    const a=actions.get(l.id);
+    return vendeur(l)?!!a && a.niveau!=='prevu':needsFollowUp(l);
+  }
+  function ouvrirFiche(id:string){
+    setFilterStatus('all');setFilterPriority('all');setFollowUpOnly(false);setSearch('');setView('list');
+    requestAnimationFrame(()=>{
+      const fiche=document.getElementById('dossier-'+id);
+      fiche?.focus({preventScroll:true});fiche?.scrollIntoView({block:'start'});
+    });
+  }
   const q = search.trim().toLowerCase();
   const filteredLeads = sortedLeads.filter(l => {
     // Page dédiée à un rôle : ne montre que les leads immobilier de ce rôle.
@@ -706,7 +753,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
     if ((l.role || 'ACHETEUR') !== role) return false;
     if (filterStatus !== 'all' && (l.status || 'new') !== filterStatus) return false;
     if (filterPriority !== 'all' && (l.priority || '') !== filterPriority) return false;
-    if (followUpOnly && !needsFollowUp(l)) return false;
+    if (followUpOnly && !aTraiter(l)) return false;
     if (q) {
       const hay = [l.firstName, l.lastName, l.email, l.phone, l.address, l.topic, l.message].filter(Boolean).join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
@@ -714,7 +761,7 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
     return true;
   });
   // Nombre de leads (du rôle courant) à relancer.
-  const followUpCount = sortedLeads.filter(l => (l.category || 'immobilier') === 'immobilier' && (l.role || 'ACHETEUR') === role && needsFollowUp(l)).length;
+  const followUpCount = sortedLeads.filter(l => (l.category || 'immobilier') === 'immobilier' && (l.role || 'ACHETEUR') === role && aTraiter(l)).length;
   const byRole = leads.reduce((acc, l) => {
     if ((l.category || 'immobilier') === 'immobilier') { const r = l.role || 'ACHETEUR'; acc[r] = (acc[r] || 0) + 1; }
     return acc;
@@ -736,8 +783,16 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
     <AdminShell title={`CRM — ${roleLabel}`}>
       <Breadcrumb items={[{label:"Accueil", href:"/"},{label:"Administration", href:"/admin"},{label:"CRM", href:"/admin/crm"},{label:roleLabel}]} />
       
-      <div className="card p-6 mb-4">
+      {erreurLeads && <p role="alert" className="card p-4 mb-4">Contacts indisponibles. <button className="underline" onClick={fetchLeads}>Réessayer</button></p>}
+      {role==='VENDEUR' && !loading && bilan?.dossiers.some(d=>!actions.has(d.id)) &&
+        <p role="status" className="mb-3 p-3 bg-amber-50 rounded">Nouvelles fiches disponibles. <button className="underline" onClick={fetchLeads}>Actualiser les contacts</button></p>}
+      {role==='VENDEUR' && !loading && !erreurLeads && (
+        erreurLiens?<p role="alert" className="card p-4 mb-4">Registre indisponible. Vérifiez les mandats avant de relancer. <button className="underline" onClick={()=>location.reload()}>Recharger</button></p>
+        :bilan && <JourVendeurs lignes={lignes} ouvrir={ouvrirFiche}/>
+      )}
+      <div className="card p-4 sm:p-6 mb-4">
         <div className="flex flex-wrap gap-4 items-center justify-between mb-4">
+          {role==='VENDEUR' ? <h2 className="luxe text-xl">Fiches vendeurs · {byRole.VENDEUR || 0}</h2> :
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3 flex-1">
             <div className="p-3 bg-black/5 rounded">
               <div className="text-sm opacity-70">Total</div>
@@ -763,9 +818,9 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
               <div className="text-sm text-green-700">Nouveaux</div>
               <div className="text-2xl font-semibold text-green-700">{byStatus.new || 0}</div>
             </div>
-          </div>
+          </div>}
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-lg border overflow-hidden text-sm" role="group" aria-label="Vue">
               <button type="button" onClick={() => setView('list')} className={`px-3 py-1.5 ${view === 'list' ? 'bg-[#1F3B2C] text-white' : 'bg-white hover:bg-black/5'}`} data-testid="view-list">Liste</button>
               <button type="button" onClick={() => setView('pipeline')} className={`px-3 py-1.5 ${view === 'pipeline' ? 'bg-[#1F3B2C] text-white' : 'bg-white hover:bg-black/5'}`} data-testid="view-pipeline">Pipeline</button>
@@ -799,6 +854,8 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                 <option value="contacted">Contacté</option>
                 <option value="estimation">Estimation</option>
                 <option value="mandate">Mandat pris</option>
+                <option value="qualified">Qualifié</option>
+                <option value="closed">Fermé</option>
               </>
             ) : (
               <>
@@ -820,9 +877,9 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
             onClick={() => setFollowUpOnly(v => !v)}
             className={`px-3 py-2 rounded border text-sm whitespace-nowrap ${followUpOnly ? 'bg-amber-500 text-white border-amber-500' : 'border-amber-400 text-amber-700 hover:bg-amber-50'}`}
             data-testid="filter-followup"
-            title="Leads sans action récente"
+            title={role==='VENDEUR'?'Priorités du jour et échéances dépassées':'Leads sans action récente'}
           >
-            ⏰ À relancer{followUpCount ? ` (${followUpCount})` : ''}
+            ⏰ {role==='VENDEUR'?'À traiter':'À relancer'}{followUpCount ? ` (${followUpCount})` : ''}
           </button>
         </div>
 
@@ -962,6 +1019,8 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                     <>
                       <option value="estimation">Estimation</option>
                       <option value="mandate">Mandat pris</option>
+                <option value="qualified">Qualifié</option>
+                <option value="closed">Fermé</option>
                     </>
                   ) : (
                     <>
@@ -1056,19 +1115,20 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
 
       {loading && <div className="card p-6">Chargement...</div>}
 
-      {!loading && view === 'list' && filteredLeads.length === 0 && (
+      {!loading && !erreurLeads && view === 'list' && filteredLeads.length === 0 && (
         <div className="card p-6 opacity-70">
           {leads.length === 0 ? 'Aucun lead enregistré.' : 'Aucun lead ne correspond aux filtres.'}
           {leads.length > 0 && <span className="ml-2 opacity-70">({leads.length} au total)</span>}
         </div>
       )}
 
-      {!loading && view === 'list' && filteredLeads.length > 0 && (
+      {!loading && !erreurLeads && view === 'list' && filteredLeads.length > 0 && (
         <div className="grid gap-4">
           {filteredLeads.map(lead => (
             <div
               key={lead.id}
-              className={`card min-w-0 p-6 border-l-4 ${
+              id={'dossier-'+lead.id} tabIndex={-1}
+              className={`card min-w-0 p-4 sm:p-6 scroll-mt-24 border-l-4 ${
                 (lead.category || 'immobilier') === 'patrimoine'
                   ? 'border-l-purple-400'
                   : (lead.role || 'ACHETEUR') === 'VENDEUR'
@@ -1083,9 +1143,9 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                     <h3 className="font-semibold text-lg">
                       {lead.firstName} {lead.lastName}
                     </h3>
-                    {needsFollowUp(lead) && (
-                      <span className="pill text-xs font-semibold bg-amber-100 border-amber-300 text-amber-800" title="Aucune action récente sur ce lead" data-testid={`badge-followup-${lead.id}`}>
-                        ⏰ À relancer
+                    {aTraiter(lead) && (
+                      <span className="pill text-xs font-semibold bg-amber-100 border-amber-300 text-amber-800" title={role==="VENDEUR"?"Échéance à traiter":"Aucune action récente sur ce lead"} data-testid={`badge-followup-${lead.id}`}>
+                        ⏰ {role==='VENDEUR'?'À traiter':'À relancer'}
                       </span>
                     )}
                     <span className={`pill text-xs font-semibold ${
@@ -1188,10 +1248,17 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                     <div className="opacity-75">📅 {formatDate(lead.createdAt)}</div>
                   </div>
 
+                  {role==='VENDEUR' && !!bilan && !erreurLiens && <FicheSuivi key={lead.id+'-'+(lead.suiviVendeur?.version ?? 0)}
+                    lead={lead} liens={liens.get(lead.id)||[]} action={actions.get(lead.id)||null}
+                    saved={result=>{
+                      setNow(Date.now());
+                      setLeads(ls=>ls.map(l=>l.id===lead.id?{...l,...result}:l));
+                      toast('Suivi vendeur enregistré.');
+                    }}/>}
                   {/* Biens reliés au vendeur (résumé permanent) */}
                   {(lead.category || 'immobilier') === 'immobilier' && (lead.role || 'ACHETEUR') === 'VENDEUR' && biensOfSeller(lead.id).length > 0 && (
                     <div className="mb-3 text-sm">
-                      <span className="font-medium text-[#B89C6D]">🏠 Biens en vente ({biensOfSeller(lead.id).length}) :</span>{' '}
+                      <span className="font-medium text-[#B89C6D]">🏠 Biens associés ({biensOfSeller(lead.id).length}) :</span>{' '}
                       {biensOfSeller(lead.id).map((b: any, i: number) => (
                         <span key={b.id}>
                           {i > 0 && ', '}
@@ -1702,8 +1769,8 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
           ))}
         </div>
       )}
-      {!loading && view === 'pipeline' && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-start" data-testid="pipeline-board">
+      {!loading && !erreurLeads && view === 'pipeline' && (
+        <div className={role==='VENDEUR'?'grid grid-cols-1 md:grid-cols-3 gap-3 items-start':'grid grid-cols-1 md:grid-cols-4 gap-3 items-start'} data-testid="pipeline-board">
           {pipelineCols.map(col => {
             const colLeads = filteredLeads.filter(l => (l.status || 'new') === col);
             return (
@@ -1731,12 +1798,13 @@ export function LeadsBoard({ role }: { role: 'ACHETEUR' | 'VENDEUR' }){
                         <span className="font-medium text-sm truncate">{lead.firstName} {lead.lastName}</span>
                         {lead.priority && <span className={`pill text-[10px] font-semibold shrink-0 ${PRIORITY_META[lead.priority].cls}`}>{PRIORITY_META[lead.priority].label}</span>}
                       </div>
+                      {role==='VENDEUR' && actions.get(lead.id) && <div className="text-sm break-words my-1">{actions.get(lead.id)?.titre} · {formatDate(new Date(actions.get(lead.id)!.limite).toISOString())}</div>}
                       {lead.email && <div className="text-xs opacity-70 truncate">{lead.email}</div>}
                       {lead.phone && <div className="text-xs opacity-70">{lead.phone}</div>}
                       {lead.topic && <div className="text-xs opacity-75 truncate mt-1">🏷️ {lead.topic}</div>}
                       <div className="mt-2 flex items-center justify-between">
                         <span className="text-[10px] opacity-75">{formatDate(lead.createdAt)}</span>
-                        <button type="button" onClick={() => handleEditLead(lead)} className="text-[11px] underline opacity-70 hover:opacity-100">Ouvrir</button>
+                        <button type="button" onClick={() => role==='VENDEUR'?ouvrirFiche(lead.id):handleEditLead(lead)} className="text-[11px] underline opacity-70 hover:opacity-100">Ouvrir</button>
                       </div>
                     </div>
                   ))}

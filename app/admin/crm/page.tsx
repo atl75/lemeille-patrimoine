@@ -1,4 +1,5 @@
 "use client";
+import { IndicateursVendeurs } from "@/components/SuiviVendeurs";
 import AdminShell from "@/components/AdminShell";
 import Breadcrumb from "@/components/Breadcrumb";
 import Link from "next/link";
@@ -20,6 +21,7 @@ export default function Page() {
   return (
     <AdminShell title="CRM">
       <Breadcrumb items={[{ label: "Accueil", href: "/" }, { label: "Administration", href: "/admin" }, { label: "CRM" }]} />
+      <IndicateursVendeurs />
 
       <p className="opacity-70 mb-4">Choisissez le type de contact à gérer. Acheteurs et vendeurs ont des parcours dédiés.</p>
 

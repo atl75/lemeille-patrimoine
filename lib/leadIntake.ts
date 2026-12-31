@@ -58,6 +58,7 @@ export function preparerLead(brut: unknown, admin: boolean, id: string, createdA
     delete body.idempotencyKey;
     delete body.idempotencyFingerprint;
     delete body.notificationSuivi;
+    delete body.suiviVendeur;
   } else {
     const parsed = schemaPublic.safeParse(brut);
     if (!parsed.success) {

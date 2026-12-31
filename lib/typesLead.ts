@@ -34,7 +34,9 @@ export type Attachment = {
   uploadedAt: string;
 };
 
+import { actionVendeur, vendeur } from './suiviVendeur.ts';
 export type Lead = {
+  suiviVendeur?: import('./suiviVendeur.ts').Suivi;
   notificationSuivi?: import('./suiviNotificationLead').SuiviNotificationLead;
   id: string;
   createdAt: string;
@@ -71,6 +73,10 @@ export type Lead = {
 // n'a eu lieu depuis un délai fonction de son statut (nouveau 3j, contacté 5j, qualifié 10j).
 export const daysSince = (iso?: string) => iso ? (Date.now() - new Date(iso).getTime()) / 86400000 : Infinity;
 export function needsFollowUp(l: Lead): boolean {
+  if (vendeur(l)) {
+    const a=actionVendeur(l,[],Date.now());
+    return !!a && a.niveau!=='prevu';
+  }
   const s = l.status || 'new';
   if (s === 'closed') return false;
   const threshold = s === 'contacted' ? 5 : s === 'qualified' ? 10 : 3;

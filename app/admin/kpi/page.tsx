@@ -1,4 +1,5 @@
 "use client";
+import { IndicateursVendeurs } from "@/components/SuiviVendeurs";
 import AdminShell from "@/components/AdminShell";
 import Breadcrumb from "@/components/Breadcrumb";
 import GaAnalytics from "@/components/GaAnalytics";
@@ -136,8 +137,8 @@ export default function Page(){
     });
 
     // Entonnoir de conversion (statuts ordonnés)
-    const STATUS_ORDER = ['new', 'contacted', 'qualified', 'closed'];
-    const STATUS_LABEL: Record<string, string> = { new: 'Nouveau', contacted: 'Contacté', qualified: 'Qualifié', closed: 'Fermé' };
+    const STATUS_ORDER = ['new', 'contacted', 'qualified', 'estimation', 'mandate', 'closed'];
+    const STATUS_LABEL: Record<string, string> = { new: 'Nouveau', contacted: 'Contacté', qualified: 'Qualifié', estimation: 'Estimation', mandate: 'Mandat déclaré', closed: 'Fermé' };
     const funnel = STATUS_ORDER.map(status => ({
       status: STATUS_LABEL[status],
       count: byStatus[status] || 0,
@@ -261,8 +262,8 @@ export default function Page(){
     const since = (days: number) => new Date(Date.now() - days * 86400000);
     const leads30 = leads.filter(l => new Date(l.createdAt) >= since(30));
     const isContacted = (l: Lead) => (l.status || 'new') !== 'new';
-    const isQualified = (l: Lead) => ['qualified', 'estimation', 'mandate', 'closed'].includes(l.status || '');
-    const isClosed = (l: Lead) => ['closed', 'mandate'].includes(l.status || '');
+    const isQualified = (l: Lead) => ['qualified', 'estimation', 'mandate'].includes(l.status || '');
+    const isClosed = (l: Lead) => l.status === 'closed';
     const qualified = leads.filter(isQualified);
     const closedLeads = leads.filter(isClosed);
     const acheteurs = leads.filter(l => (l.category || 'immobilier') === 'immobilier' && ((l as any).role || 'ACHETEUR') === 'ACHETEUR').length;
@@ -278,6 +279,7 @@ export default function Page(){
       { label: 'Leads (30j)', value: leads30.length },
       { label: 'Contactés (30j)', value: leads30.filter(isContacted).length },
       { label: 'Qualifiés (30j)', value: leads30.filter(isQualified).length },
+      { label: 'Mandats déclarés', value: leads30.filter(l=>l.status==='mandate').length },
       { label: 'Fermés (30j)', value: leads30.filter(isClosed).length },
     ];
 
@@ -319,6 +321,7 @@ export default function Page(){
   return (
     <AdminShell title="Indicateurs">
       <Breadcrumb items={[{label:"Accueil", href:"/"},{label:"Administration", href:"/admin"},{label:"Indicateurs"}]} />
+      <IndicateursVendeurs detail />
 
       <GaAnalytics />
 
@@ -393,7 +396,7 @@ export default function Page(){
               <div className="text-xs text-gray-500 mt-1">{smart.leadsParBien.toFixed(1)} lead / bien dispo</div>
             </div>
             <div className="card p-5">
-              <div className="text-[11px] uppercase tracking-wide text-gray-500">Taux de closing (leads)</div>
+              <div className="text-[11px] uppercase tracking-wide text-gray-500">Dossiers fermés</div>
               <div className="text-2xl font-semibold mt-1 text-green-700">{pct(smart.closingRate)}</div>
               <div className="text-xs text-gray-500 mt-1">{pct(smart.leadToQualified)} qualifiés</div>
             </div>
@@ -401,20 +404,16 @@ export default function Page(){
 
           {/* ===== TUNNEL CONNECTÉ ===== */}
           <div className="card p-6 mb-6">
-            <h3 className="luxe text-xl mb-1">Tunnel de conversion connecté</h3>
-            <p className="text-sm text-gray-500 mb-4">Du trafic web à la vente — chaque étape et son taux de passage.</p>
+            <h3 className="luxe text-xl mb-1">Statuts des contacts récents</h3>
+            <p className="text-sm text-gray-500 mb-4">Contacts créés ces 30 derniers jours. Les dossiers fermés sont distincts des mandats déclarés dans le CRM.</p>
             <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
               {smart.funnel.map((s, i) => {
-                const prev = i > 0 ? smart.funnel[i - 1].value : 0;
+
                 return (
                   <div key={i} className="relative rounded-xl border p-4 text-center" style={{ background: `rgba(31,59,44,${0.05 + i * 0.05})` }}>
                     <div className="text-2xl font-semibold text-[#1F3B2C]">{s.value.toLocaleString('fr-FR')}</div>
                     <div className="text-xs text-gray-600 mt-1">{s.label}</div>
-                    {i > 0 && (
-                      <div className="absolute -left-2 top-1/2 -translate-y-1/2 hidden md:block text-[10px] font-semibold text-[#B89C6D] bg-white border rounded-full px-1.5 py-0.5">
-                        {prev > 0 ? pct((s.value / prev) * 100) : '—'}
-                      </div>
-                    )}
+
                   </div>
                 );
               })}
@@ -444,7 +443,7 @@ export default function Page(){
                 <div><span className="text-xl font-semibold text-teal-700">{smart.acheteurs}</span><span className="text-xs text-gray-500 ml-1">acheteurs</span></div>
                 <div><span className="text-xl font-semibold text-amber-700">{smart.vendeurs}</span><span className="text-xs text-gray-500 ml-1">vendeurs</span></div>
               </div>
-              <div className="text-xs text-gray-500 mt-1">{smart.vendeurs} mandat{smart.vendeurs > 1 ? 's' : ''} potentiel{smart.vendeurs > 1 ? 's' : ''}</div>
+              <div className="text-xs text-gray-500 mt-1">Fiches CRM, toutes étapes confondues</div>
             </div>
           </div>
 
@@ -628,7 +627,7 @@ export default function Page(){
 
           {/* Entonnoir de conversion */}
           <div className="card p-6 mb-4">
-            <h3 className="luxe text-xl mb-4">Taux de conversion des leads</h3>
+            <h3 className="luxe text-xl mb-4">Répartition des contacts par statut</h3>
             <div style={{ width: '100%', height: 220 }}>
               <ResponsiveContainer>
                 <BarChart data={kpi.funnel} layout="vertical" margin={{ top: 8, right: 24, left: 8, bottom: 0 }}>

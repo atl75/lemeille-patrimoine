@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IndicateursVendeurs } from "@/components/SuiviVendeurs";
 import AdminShell from "@/components/AdminShell";
 import Breadcrumb from "@/components/Breadcrumb";
 import { readJSON } from "@/lib/utils";
@@ -37,6 +38,7 @@ export default async function Page(){
     <main>
       <AdminShell title="Administration">
         <Breadcrumb items={[{label:"Accueil", href:"/"},{label:"Administration"}]} />
+      <IndicateursVendeurs />
         
         {/* Quick Action Button */}
         <div className="mb-6">
